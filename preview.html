@@ -787,10 +787,15 @@
         const list = Array.isArray(data) ? data : (data.projects || []);
         PROJECTS = list.filter(p => p && p.img);
 
-        CATEGORIES = ["الكل"];
+        // ترتيب التصنيفات زي ما هو، وأي تصنيف جديد يتحط في الآخر
+        const PREFERRED = ["محاماة", "محاسبة ومراجعة", "أنظمة وبرمجيات", "عطور", "كافيهات ومطاعم", "أثاث وديكور", "تصوير", "تعديل صور"];
+        const used = [];
         PROJECTS.forEach(p => {
-          if (p.cat && !CATEGORIES.includes(p.cat)) CATEGORIES.push(p.cat);
+          if (p.cat && used.indexOf(p.cat) < 0) used.push(p.cat);
         });
+        CATEGORIES = ["الكل"]
+          .concat(PREFERRED.filter(c => used.indexOf(c) >= 0))
+          .concat(used.filter(c => PREFERRED.indexOf(c) < 0));
 
         renderFilterButtons();
         renderProjects();
