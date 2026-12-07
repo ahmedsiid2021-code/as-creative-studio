@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A.S. Creative Studio | أحمد سعيد - مصمم إبداعي</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Global CSS Variables & Reset */
+    :root {
+      --bg-color: #FAF9F6;
+      --text-color: #14110F;
+      --accent-color: #B08D57;
+      --accent-hover: #967645;
+      --card-bg: #FFFFFF;
+      --border-color: #E5E2DC;
+      --shadow: 0 4px 20px rgba(20, 17, 15, 0.05);
+      --shadow-hover: 0 10px 30px rgba(20, 17, 15, 0.12);
+      --transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      --font-main: 'Tajawal', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: var(--font-main);
+      line-height: 1.6;
+      padding-top: 75px;
+      overflow-x: hidden;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Container */
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header & Navigation */
+    .header {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 75px;
+      background-color: rgba(250, 249, 246, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+    }
+
+    .header .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-logo {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-color);
+    }
+
+    .brand-logo span {
+      color: var(--accent-color);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 25px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-weight: 500;
+      font-size: 1rem;
+      transition: var(--transition);
+      position: relative;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--accent-color);
+    }
+
+    .nav-links a:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 4px;
+      border-radius: 2px;
+    }
+
+    .btn-header-wa {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--accent-color);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: var(--transition);
+    }
+
+    .btn-header-wa:hover,
+    .btn-header-wa:focus-visible {
+      background-color: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-header-wa:focus-visible {
+      outline: 2px solid var(--text-color);
+      outline-offset: 2px;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 90px 0 60px 0;
+      text-align: center;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4vw + 1rem, 3.2rem);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 20px;
+      color: var(--text-color);
+    }
+
+    .hero-title span {
+      color: var(--accent-color);
+    }
+
+    .hero-subtitle {
+      font-size: 1.2rem;
+      color: #555555;
+      max-width: 700px;
+      margin: 0 auto 35px auto;
+      font-weight: 500;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-color);
+      color: #FFFFFF;
+      padding: 14px 28px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus-visible {
+      background-color: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text-color);
+      border: 2px solid var(--text-color);
+      padding: 12px 26px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      transition: var(--transition);
+    }
+
+    .btn-secondary:hover,
+    .btn-secondary:focus-visible {
+      background-color: var(--text-color);
+      color: #FFFFFF;
+      transform: translateY(-2px);
+    }
+
+    /* Section Styling */
+    .section {
+      padding: 80px 0;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 45px;
+      position: relative;
+    }
+
+    .section-title::after {
+      content: '';
+      display: block;
+      width: 50px;
+      height: 4px;
+      background-color: var(--accent-color);
+      margin: 10px auto 0 auto;
+      border-radius: 2px;
+    }
+
+    /* Services Section */
+    .services-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 25px;
+    }
+
+    .service-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .service-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--accent-color);
+    }
+
+    .service-icon {
+      width: 48px;
+      height: 48px;
+      background: rgba(176, 141, 87, 0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-color);
+    }
+
+    .service-card h3 {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .service-card p {
+      color: #666666;
+      font-size: 0.98rem;
+    }
+
+    /* Projects Section & Filters */
+    .filters-wrapper {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+
+    .filter-btn {
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-color);
+      padding: 8px 18px;
+      border-radius: 30px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .filter-btn:hover,
+    .filter-btn:focus-visible {
+      border-color: var(--accent-color);
+      color: var(--accent-color);
+    }
+
+    .filter-btn.active {
+      background-color: var(--accent-color);
+      color: #FFFFFF;
+      border-color: var(--accent-color);
+    }
+
+    .portfolio-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+
+    .project-card {
+      background-color: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeIn 0.5s forwards ease-out;
+    }
+
+    .project-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .project-img-wrapper {
+      position: relative;
+      width: 100%;
+      padding-top: 66.66%; /* 3:2 Aspect Ratio */
+      overflow: hidden;
+      background-color: #EAE6DF;
+    }
+
+    .project-img-wrapper img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+
+    .project-card:hover .project-img-wrapper img {
+      transform: scale(1.05);
+    }
+
+    .project-info {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .project-tag {
+      align-self: flex-start;
+      background: rgba(176, 141, 87, 0.12);
+      color: var(--accent-color);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .project-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .project-desc {
+      font-size: 0.93rem;
+      color: #666666;
+      line-height: 1.5;
+    }
+
+    /* About Section */
+    .about-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 45px;
+      box-shadow: var(--shadow);
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .about-text {
+      font-size: 1.15rem;
+      line-height: 1.8;
+      margin-bottom: 30px;
+      color: #333333;
+    }
+
+    .about-vision {
+      background-color: rgba(176, 141, 87, 0.08);
+      border-right: 4px solid var(--accent-color);
+      padding: 20px 25px;
+      border-radius: 4px 8px 8px 4px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-color);
+    }
+
+    /* Contact Section */
+    .contact-wrapper {
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 50px 30px;
+      box-shadow: var(--shadow);
+    }
+
+    .contact-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 15px;
+    }
+
+    .contact-desc {
+      color: #666666;
+      margin-bottom: 30px;
+      font-size: 1.05rem;
+    }
+
+    .btn-wa-large {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background-color: #25D366;
+      color: #FFFFFF;
+      padding: 16px 36px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      transition: var(--transition);
+      box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3);
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .btn-wa-large:hover,
+    .btn-wa-large:focus-visible {
+      background-color: #20ba5a;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+    }
+
+    /* Fixed Mobile WhatsApp Bar */
+    .mobile-wa-bar {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      z-index: 999;
+    }
+
+    .btn-wa-mobile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background-color: #25D366;
+      color: #FFFFFF;
+      padding: 14px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border-color);
+      padding: 30px 0;
+      text-align: center;
+      color: #777777;
+      font-size: 0.9rem;
+    }
+
+    /* Keyframes */
+    @keyframes fadeIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Responsive Grid Breakpoints */
+    @media (min-width: 600px) {
+      .services-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .portfolio-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 992px) {
+      .services-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .portfolio-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none; /* Accessible fallback: Header WhatsApp button remains */
+      }
+      .mobile-wa-bar {
+        display: block;
+      }
+      body {
+        padding-bottom: 70px;
+      }
+      .about-card {
+        padding: 25px;
+      }
+    }
+
+    /* Prefers Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .project-card {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+
+  <!-- Header -->
+  <header class="header">
+    <div class="container header-content">
+      <a href="#" class="logo">
+        A.S. Creative Studio
+      </a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="#portfolio" class="nav-link">الأعمال</a></li>
+          <li><a href="#services" class="nav-link">الخدمات</a></li>
+          <li><a href="#about" class="nav-link">عني</a></li>
+          <li><a href="#contact" class="nav-link">تواصل</a></li>
+        </ul>
+      </nav>
+      <a href="https://wa.me/201040668313" target="_blank" rel="noopener noreferrer" class="btn btn-primary header-btn">
+        <svg class="icon-svg" viewBox="0 0 24 24">
+          <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm.01 1.67c4.55 0 8.24 3.69 8.24 8.24 0 2.2-.86 4.27-2.42 5.82a8.17 8.17 0 0 1-5.83 2.41c-1.46 0-2.89-.38-4.14-1.11l-.3-.17-3.1 0.81 0.83-3.02-.19-.31A8.2 8.2 0 0 1 3.8 11.9c0-4.55 3.69-8.24 8.25-8.24zm4.52 10.25c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.74-.66-1.24-1.48-1.39-1.73-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.13-.15.17-.25.25-.42.08-.17.04-.32-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.18-.47-.31z"></path>
+        </svg>
+        واتساب
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-content">
+      <h1 class="hero-title">
+        نحوّل الأفكار إلى <span>تصميمات تترك أثرًا</span> وتصنع الفارق
+      </h1>
+      <p class="hero-subtitle">
+        مرحبًا بك في A.S. Creative Studio. نقدم حلول تصميم إعلاني وبصرية احترافية مدعومة بالذكاء الاصطناعي والتفكير التسويقي لتطوير حضور مشروعك.
+      </p>
+      <div class="hero-buttons">
+        <a href="#portfolio" class="btn btn-primary">شوف الأعمال</a>
+        <a href="https://wa.me/201040668313" target="_blank" rel="noopener noreferrer" class="btn btn-outline">كلّمنا على واتساب</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services Section -->
+  <section id="services" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">الخدمات</h2>
+        <p class="section-desc">حلول متكاملة تهدف لإبراز قيمة علامتك التجارية وتوصيل رسالتك بأسلوب جذاب</p>
+      </div>
+
+      <div class="services-grid">
+        <!-- Service 1 -->
+        <div class="service-card">
+          <div class="service-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-5-7l-3 3.72L9 13l-3 4h12l-4-5z"></path></svg>
+          </div>
+          <h3 class="service-title">تصميم بوسترات وإعلانات</h3>
+          <p class="service-desc">تصميم إعلانات وترويج مبتكر يلفت الانتباه ويُبرز المزايا التنافسية لخدماتك ومنتجاتك بكفاءة عالية.</p>
+        </div>
+
+        <!-- Service 2 -->
+        <div class="service-card">
+          <div class="service-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path></svg>
+          </div>
+          <h3 class="service-title">تصميم محتوى سوشيال ميديا</h3>
+          <p class="service-desc">إنشاء تصاميم متناسقة وجذابة لمنصات التواصل الاجتماعي تعزز التفاعل وتفعل التواصل مع جمهورك.</p>
+        </div>
+
+        <!-- Service 3 -->
+        <div class="service-card">
+          <div class="service-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm2 5h12v2H6zm3 5h6v2H9z"></path></svg>
+          </div>
+          <h3 class="service-title">كاروسيل وحملات إعلانية</h3>
+          <p class="service-desc">تصاميم متسلسلة (Carousel) وحملات إعلانية متكاملة تسرد قصة منتجك وتدفع العميل لاتخاذ قرار الشراء.</p>
+        </div>
+
+        <!-- Service 4 -->
+        <div class="service-card">
+          <div class="service-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 20.7c-.19.57.26 1.12.84.96l3.22-.9c1.08.41 2.24.64 3.59.64 4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 16c-1.25 0-2.43-.32-3.46-.88l-.25-.14-2.12.59.58-2.07-.16-.27A6.942 6.942 0 0 1 5 12c0-3.86 3.14-7 7-7s7 3.14 7 7-3.14 7-7 7z"></path></svg>
+          </div>
+          <h3 class="service-title">هوية بصرية وتطوير محتوى</h3>
+          <p class="service-desc">بناء وتطوير الهوية البصرية للشركات والمكاتب الاحترافية لضمان ظهور متناسق وموثوق أمام العملاء.</p>
+        </div>
+
+        <!-- Service 5 -->
+        <div class="service-card">
+          <div class="service-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M7.5 5.6L5 7l1.4-2.5L5 2l2.5 1.4L10 2 8.6 4.5 10 7 7.5 5.6zm12 9.8l2.5-1.4-1.4 2.5 1.4 2.5-2.5-1.4L17 20l1.4-2.5L17 15l2.5 1.4zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5L22 2zM14.37 7.29l-9.8 9.8c-.39.39-.39 1.02 0 1.41l2.92 2.92c.39.39 1.02.39 1.41 0l9.8-9.8c.39-.39.39-1.02 0-1.41l-2.92-2.92c-.39-.39-1.02-.39-1.41 0z"></path></svg>
+          </div>
+          <h3 class="service-title">تعديل صور وتحسين جودتها</h3>
+          <p class="service-desc">دمج وتقنيات تعديل الصور بالذكاء الاصطناعي معالجة الإضاءة، تحسين التفاصيل، وإنتاج مشاهد واقعية مبهرة.</p>
+        </div>
+
+        <!-- Service 6 -->
+        <div class="service-card">
+          <div class="service-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"></path></svg>
+          </div>
+          <h3 class="service-title">تسويق وتطوير أعمال</h3>
+          <p class="service-desc">ربط الأفكار التصميمية برؤية إدارية وتسويقية تضمن تحقيق أهداف النشاط التجاري وزيادة مبيعاته.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Portfolio Section -->
+  <section id="portfolio" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">الأعمال</h2>
+        <p class="section-desc">معرض لأبرز التصاميم والمشاريع الإعلانية المنفذة لمختلف القطاعات</p>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="filter-container" id="filter-container"></div>
+
+      <!-- Portfolio Grid -->
+      <div class="portfolio-grid" id="portfolio-grid"></div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">عني</h2>
+      </div>
+
+      <div class="about-card">
+        <p class="about-bio">
+          أنا أحمد سعيد، مؤسس A.S. Creative Studio، مهتم بالتصميم الإبداعي والتسويق الرقمي، وبدرس إدارة الأعمال. بجمع بين الإبداع في التصميم والتفكير التسويقي علشان أساعد أصحاب المشروعات والشركات على تقديم خدماتهم ومنتجاتهم بصورة احترافية وجذابة.
+        </p>
+
+        <div class="about-vision">
+          <div class="about-vision-title">الرؤية</div>
+          <p class="about-vision-text">
+            «كل مشروع عنده قصة تستحق إنها تتشاف، ودوري إني أحوّل الأفكار لتصميمات مميزة تعكس قيمة المشروع.»
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="section">
+    <div class="container">
+      <div class="contact-card">
+        <h2 class="contact-title">جاهز تبدأ مشروعك القادم؟</h2>
+        <p class="contact-desc">تواصل معي مباشرة عبر واتساب لمناقشة التفاصيل وتحويل أفكارك إلى واقع بصرى احترافي.</p>
+        <a href="https://wa.me/201040668313" target="_blank" rel="noopener noreferrer" class="whatsapp-big-btn">
+          <svg class="icon-svg" viewBox="0 0 24 24" style="width: 28px; height: 28px;">
+            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm.01 1.67c4.55 0 8.24 3.69 8.24 8.24 0 2.2-.86 4.27-2.42 5.82a8.17 8.17 0 0 1-5.83 2.41c-1.46 0-2.89-.38-4.14-1.11l-.3-.17-3.1 0.81 0.83-3.02-.19-.31A8.2 8.2 0 0 1 3.8 11.9c0-4.55 3.69-8.24 8.25-8.24zm4.52 10.25c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.74-.66-1.24-1.48-1.39-1.73-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.13-.15.17-.25.25-.42.08-.17.04-.32-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.18-.47-.31z"></path>
+          </svg>
+          تواصل عبر واتساب (01040668313)
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>جميع الحقوق محفوظة © A.S. Creative Studio — أحمد سعيد</p>
+    </div>
+  </footer>
+
+  <!-- Fixed Mobile WhatsApp Button -->
+  <div class="mobile-whatsapp-bar">
+    <a href="https://wa.me/201040668313" target="_blank" rel="noopener noreferrer" class="mobile-whatsapp-btn">
+      <svg class="icon-svg" viewBox="0 0 24 24">
+        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm.01 1.67c4.55 0 8.24 3.69 8.24 8.24 0 2.2-.86 4.27-2.42 5.82a8.17 8.17 0 0 1-5.83 2.41c-1.46 0-2.89-.38-4.14-1.11l-.3-.17-3.1 0.81 0.83-3.02-.19-.31A8.2 8.2 0 0 1 3.8 11.9c0-4.55 3.69-8.24 8.25-8.24zm4.52 10.25c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.74-.66-1.24-1.48-1.39-1.73-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.13-.15.17-.25.25-.42.08-.17.04-.32-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.18-.47-.31z"></path>
+      </svg>
+      تواصل معنا عبر واتساب
+    </a>
+  </div>
+
+  
+
+
+<script>
+
+    // لإضافة مشروع جديد: انسخ أي سطر من السطور اللي تحت، غيّر العنوان والوصف واسم الصورة، وحط الصورة في مجلد images بنفس الاسم.
+    const PROJECTS = [
+      {
+        title: "أباجورة السراج المنير في ركن قراءة قبل الإضاءة وبعدها",
+        desc: "ركن القراءة | مؤسسة السراج المنير تصوّر إعلاني يبيّن أثر إضاءة الأباجورة على الكتاب والركن المحيط.",
+        img: "images/elseraj-reading.webp",
+        cat: "أثاث وديكور"
+      },
+      {
+        title: "محمد سيد علي أحمد | المحاماة",
+        desc: "غلاف تعريفي بخدمات التقاضي والشؤون القانونية للشركات.",
+        img: "images/mohamed-sayed.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "المؤسسة القانونية | Legal Home",
+        desc: "بوستر يعرض خدمات تأسيس الشركات ومتابعة التراخيص والعقود.",
+        img: "images/legal-home.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مصطفى شيتوس | تصوير المناسبات",
+        desc: "تصميم يجمع لقطات المصوّر داخل إطارات شريط سينمائي.",
+        img: "images/shetos-film.webp",
+        cat: "تصوير"
+      },
+      {
+        title: "مصطفى شيتوس | كل لحظة تستاهل تتوثق",
+        desc: "بوستر للتصوير الفوتوغرافي بتكوين من الصور المتداخلة.",
+        img: "images/shetos-collage.webp",
+        cat: "تصوير"
+      },
+      {
+        title: "طارق محمد زهران | تأسيس الشركات",
+        desc: "تصميم يعرّف أصحاب المشروعات بخدمات التأسيس والتسجيل.",
+        img: "images/zahran-formation.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "أحمد اللواء | تأسيس الشركات في السعودية",
+        desc: "إعلان يبرز خدمات المكتب من التأسيس لمرحلة التشغيل.",
+        img: "images/elwaa-saudi.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "آل صقر | قضايا غسل الأموال",
+        desc: "بوستر يعرض خدمات المكتب في التحقيقات ودراسة المستندات.",
+        img: "images/saqr-money.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "آل صقر | سرعة التحرك في القضايا الجنائية",
+        desc: "إعلان عن الدفاع والمرافعة في قضايا المخدرات.",
+        img: "images/saqr-criminal.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "axsonid | مش مجرد برنامج جاهز",
+        desc: "تصميم يعرض واجهة البرنامج الإداري والمزامنة بين الأجهزة.",
+        img: "images/axsonid-custom.webp",
+        cat: "أنظمة وبرمجيات"
+      },
+      {
+        title: "عطارد | التوريدات والمقاولات",
+        desc: "إعلان يعرض مجالات التوريد والمستندات المصاحبة للفواتير.",
+        img: "images/otared.webp",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "بوستر حاسس إن شغلك تايه؟",
+        desc: "axsonid | تصوير تشتت المبيعات والمخزون والطلبات كمتاهة، ويوضح إزاي نظام واحد يجمعها.",
+        img: "images/axsonid-maze.webp",
+        cat: "أنظمة وبرمجيات"
+      },
+      {
+        title: "HALO | سِمة للعطور",
+        desc: "زجاجة العطر بإضاءة جانبية وشريط خمري يلتف حولها.",
+        img: "images/halo-ribbon.jpg",
+        cat: "عطور"
+      },
+      {
+        title: "آيس إسبانيش لاتيه في كوب شفاف بشعار راوي كافيه",
+        desc: "راوي كافيه | عينة تصميم إعلان مشروبات بهوية الكافيه.",
+        img: "images/rawy-spanish-latte.webp",
+        cat: "كافيهات ومطاعم"
+      },
+      {
+        title: "كافيه كليوباترا",
+        desc: "تصميم للكافيه يجمع القهوة والشاي مع إطلالة على النيل والأهرامات.",
+        img: "images/cleopatra-cafe.jpg",
+        cat: "كافيهات ومطاعم"
+      },
+      {
+        title: "آل صقر | قضايا السلاح والذخيرة",
+        desc: "بوستر يعرض خدمات المكتب في التحقيقات ومتابعة إجراءات التقاضي.",
+        img: "images/saqr-arms.jpg",
+        cat: "محاماة"
+      },
+      {
+        title: "آل صقر | قضايا المخدرات",
+        desc: "بوستر يعرض خدمات الدفاع والمرافعة في قضايا المخدرات.",
+        img: "images/saqr-narcotics.jpg",
+        cat: "محاماة"
+      },
+      {
+        title: "Corny | الذرة المشوية",
+        desc: "من صورة أكواز الذرة إلى إعلان للذرة المشوية بالزبدة والملح.",
+        img: "images/corny-after.webp",
+        cat: "تعديل صور"
+      },
+      {
+        title: "axsonid | المنيو الإلكتروني — الإعلان",
+        desc: "ثلاث واجهات موبايل تعرض تخصيص المنيو الإلكتروني حسب النشاط وألوان الهوية.",
+        img: "images/axsonid-menu.webp",
+        cat: "أنظمة وبرمجيات"
+      },
+      {
+        title: "مؤسسة الشوربجي — الإعلان",
+        desc: "بوستر تعريفي بالخدمات القانونية وفرعي المؤسسة في القاهرة والمنصورة.",
+        img: "images/shorbagy.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مكتب تغريد عامر — الإعلان",
+        desc: "تصميم يعرض خدمات المكتب في التقاضي وصياغة العقود ومراجعتها.",
+        img: "images/taghreed.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مكتب فاطمه مهني — الإعلان",
+        desc: "إعلان افتتاح المكتب واستقبال القضايا والاستشارات القانونية.",
+        img: "images/fatma.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مكتب طارق محمد زهران — الإعلان",
+        desc: "بوستر لخدمات دراسة الجدوى لأصحاب المشروعات.",
+        img: "images/zahran.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مكتب الأشرم — الإعلان",
+        desc: "تصميم تعريفي بخدمات المحاسبة والمراجعة وتأسيس الشركات.",
+        img: "images/alashram.webp",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "المستشارة إيمان رجب — الإعلان",
+        desc: "إعلان لخدمات المحاماة والاستشارات القانونية للأفراد والشركات.",
+        img: "images/eman.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "فايد للمحاماة — الإعلان",
+        desc: "بوستر لمكتب عزت محمد فايد بعنوان «كل قضية وراها شخص».",
+        img: "images/fayed.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "إنجاز للاستشارات المالية والضريبية — الإعلان",
+        desc: "تصميم يعرض خدمات تأسيس الشركات واستخراج التراخيص.",
+        img: "images/enjaz.webp",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "مكتب أرقام — الإعلان",
+        desc: "إعلان يبرز باقة تأسيس الشركات والمستندات التي تشملها.",
+        img: "images/arqam.webp",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "axsonid | نظام ERP — الإعلان",
+        desc: "بوستر يعرض شاشة تقارير المبيعات ومزايا إدارة المخزون والتحصيلات.",
+        img: "images/erp.webp",
+        cat: "أنظمة وبرمجيات"
+      },
+      {
+        title: "مكتب ليلة للمحاماة — الإعلان",
+        desc: "إعلان لخدمات أحمد صبري سعد ليلة في الاستشارات والعقود والتحكيم.",
+        img: "images/lela.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مكتب أحمد ولاء هلال — الإعلان",
+        desc: "تصميم يبرز تخصص المكتب في القضايا الجنائية والطعون بالنقض.",
+        img: "images/helal.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "روّاد القانون — الإعلان",
+        desc: "بوستر يعرض خطوات تأسيس الشركات في السعودية.",
+        img: "images/rowad.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مكتب عمرو عبد الصبور — الإعلان",
+        desc: "تصميم يعرض خدمات المكتب من قضايا الأسرة إلى تأسيس الشركات.",
+        img: "images/amr.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "مكتب أحمد حسين — الإعلان",
+        desc: "إعلان لخدمات المحاسبة والضرائب والفاتورة الإلكترونية.",
+        img: "images/hussein.webp",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "مكتب أحمد أشرف سعيد — الإعلان",
+        desc: "بوستر تعريفي بخدمات المكتب أمام المحاكم المدنية والجنائية ومحاكم الأسرة.",
+        img: "images/ashraf.webp",
+        cat: "محاماة"
+      },
+      {
+        title: "PACK IT | طباعة الأكواب",
+        desc: "إعادة تصميم إعلان الطباعة وإبراز الكمية المطلوبة للطلب.",
+        img: "images/pack-after.jpg",
+        cat: "تعديل صور"
+      },
+      {
+        title: "بورتريه بالبدلة البيضاء",
+        desc: "تعديل الإضاءة وإضافة دفء إلى خلفية البورتريه.",
+        img: "images/portrait-after.jpg",
+        cat: "تعديل صور"
+      },
+      {
+        title: "Monster | الفراولة",
+        desc: "معالجة بصرية لإبراز العبوة وسط الفراولة والثلج.",
+        img: "images/monster-after.jpg",
+        cat: "تعديل صور"
+      },
+      {
+        title: "axsonid | أنظمة إدارة الأعمال — الغلاف",
+        desc: "حملة تعرض أنظمة إدارة المطاعم والدراي كلين والسوبر ماركت.",
+        img: "images/axsonid-cover.jpg",
+        cat: "أنظمة وبرمجيات"
+      },
+      {
+        title: "مكتب الدكتورة أسماء محمود زكي — الإعلان",
+        desc: "إعلان تعريفي بخدمات المكتب في الاستشارات والعقود والمرافعة.",
+        img: "images/asmaa.jpg",
+        cat: "محاماة"
+      },
+      {
+        title: "هوس من الرصاصي | NASMAT",
+        desc: "عينة إعلان عطر بألوان مستوحاة من نوتاته.",
+        img: "images/hawas-rasasi.webp",
+        cat: "عطور"
+      },
+      {
+        title: "Everest | مكتب مدير Code 81",
+        desc: "عينة إعلان أثاث مكتبي.",
+        img: "images/everest-code-81.webp",
+        cat: "أثاث وديكور"
+      },
+      {
+        title: "تجهيز مكتب مدير وركن ضيافة",
+        desc: "عينة تصميم إعلان أثاث مكتبي يعرض مكتب مدير وركن ضيافة.",
+        img: "images/executive-office-furniture.webp",
+        cat: "أثاث وديكور"
+      },
+      {
+        title: "طقم كرسي هزاز في ركن قراءة",
+        desc: "Emadi Gallery | نموذج عرض أثاث في مساحة منزلية.",
+        img: "images/emadi.png",
+        cat: "أثاث وديكور"
+      },
+      {
+        title: "محمد صخر البهبيتي | MSF للمحاسبة والمراجعة",
+        desc: "تصميم إعلاني لمكتب محاسبة ومراجعة يعرض تأسيس الشركات والاستشارات الضريبية.",
+        img: "images/msf-accounting.jpg",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "رامي رضا إسماعيل | المحاسبة والمراجعة",
+        desc: "تصميم تعريفي بمكتب محاسبة ومراجعة يوضح خدماته في المراجعة والتدقيق.",
+        img: "images/ramy-reda-ismail.jpg",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "COAA | المكتب الاستشاري للمحاسبة والمراجعة",
+        desc: "تصميم يعرض خدمات المراجعة الشهرية والخدمات الضريبية وتأسيس الشركات.",
+        img: "images/coaa.jpg",
+        cat: "محاسبة ومراجعة"
+      },
+      {
+        title: "مكتب عمرو الشهاوي للمحاسبة والمراجعة",
+        desc: "تصميم لمكتب محاسبين قانونيين وخبراء ضرائب يعرض المحاسبة والمراجعة والاستشارات الضريبية.",
+        img: "images/amr-elshahawy.jpg",
+        cat: "محاسبة ومراجعة"
+      }
+    ];
+
+    const CATEGORIES = [
+      "الكل",
+      "محاماة",
+      "محاسبة ومراجعة",
+      "أنظمة وبرمجيات",
+      "عطور",
+      "كافيهات ومطاعم",
+      "أثاث وديكور",
+      "تصوير",
+      "تعديل صور"
+    ];
+
+    let currentCategory = "الكل";
+
+    document.addEventListener("DOMContentLoaded", function () {
+      renderFilterButtons();
+      renderProjects();
+    });
+
+    function renderFilterButtons() {
+      const container = document.getElementById("filter-container");
+      container.innerHTML = "";
+
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = `filter-btn ${cat === currentCategory ? 'active' : ''}`;
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          if (currentCategory === cat) return;
+          currentCategory = cat;
+          
+          document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          
+          renderProjects();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderProjects() {
+      const grid = document.getElementById("portfolio-grid");
+      const filtered = currentCategory === "الكل" 
+        ? PROJECTS 
+        : PROJECTS.filter(p => p.cat === currentCategory);
+
+      grid.innerHTML = "";
+
+      filtered.forEach(project => {
+        const card = document.createElement("article");
+        card.className = "project-card";
+        
+        card.innerHTML = `
+          <div class="project-img-wrapper">
+            <img class="project-img" src="${escapeHtml(project.img)}" alt="${escapeHtml(project.title)}" loading="lazy" />
+          </div>
+          <div class="project-info">
+            <span class="project-tag">${escapeHtml(project.cat)}</span>
+            <h3 class="project-title">${escapeHtml(project.title)}</h3>
+            <p class="project-desc">${escapeHtml(project.desc)}</p>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  
+</script>
+</body>
+</html>
