@@ -7,32 +7,39 @@ content:
     label: المشاريع
     type: file
     path: data/projects.json
-    list: true
     fields:
-      - name: title
-        label: العنوان
-        type: string
-        required: true
-        description: "اسم المشروع أو العميل زي ما هيظهر في المعرض."
-      - name: desc
-        label: الوصف
-        type: text
-        description: "سطر أو سطرين عن الشغل نفسه."
-      - name: img
-        label: الصورة
-        type: image
-        required: true
-        description: "ارفع الصورة من هنا. هتتحفظ في مجلد images."
-      - name: cat
-        label: التصنيف
-        type: select
-        options:
-          values:
-            - محاماة
-            - محاسبة ومراجعة
-            - أنظمة وبرمجيات
-            - عطور
-            - كافيهات ومطاعم
-            - أثاث وديكور
-            - تصوير
-            - تعديل صور
+      - name: projects
+        label: الأعمال
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: '{title}'
+        fields:
+          - name: title
+            label: العنوان
+            type: string
+            required: true
+            description: "اسم المشروع أو العميل زي ما هيظهر في المعرض."
+          - name: desc
+            label: الوصف
+            type: text
+            description: "سطر أو سطرين عن الشغل نفسه."
+          - name: img
+            label: الصورة
+            type: image
+            required: true
+            description: "ارفع الصورة من هنا. هتتحفظ في مجلد images."
+          - name: cat
+            label: التصنيف
+            type: select
+            options:
+              values:
+                - محاماة
+                - محاسبة ومراجعة
+                - أنظمة وبرمجيات
+                - عطور
+                - كافيهات ومطاعم
+                - أثاث وديكور
+                - تصوير
+                - تعديل صور
