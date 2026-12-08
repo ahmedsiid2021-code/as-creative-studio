@@ -90,6 +90,16 @@
     background:#F8F2E6;border-radius:12px;border:1px solid rgba(176,141,87,.2)}
   .edit-note code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#8A6F3E;direction:ltr;display:inline-block}
 
+  .wa{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;box-sizing:border-box;
+    margin:0 0 4px;padding:13px 16px;border-radius:13px;background:#128C4A;color:#FFFDF8;
+    border:1px solid #0E7A40;font-size:15px;font-weight:700;text-decoration:none;
+    transition:background .18s ease,transform .18s ease}
+  .wa:hover{background:#0F7C42;transform:translateY(-1px)}
+  .wa:active{transform:none}
+  .wa:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .wa svg{width:18px;height:18px;flex:0 0 auto;fill:currentColor}
+  .wa[hidden]{display:none}
+
   /* svg bits */
   .person{cursor:pointer}
   .person .lbl{transition:opacity .2s}
@@ -149,6 +159,9 @@
       <p class="role" id="pRole">—</p>
     </div>
   </div>
+  <a class="wa" id="pWa" href="#" target="_blank" rel="noopener">ابعتله مهمة
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.6 1.2 4.9 3.2 6.6L4 22l4.4-1.7c1.1.3 2.3.5 3.6.5 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm0 16.6c-1.1 0-2.2-.2-3.2-.5l-.5-.2-2.6 1 1-2.3-.4-.5c-1.3-1.3-2-2.9-2-4.9 0-3.6 3.4-6.6 7.7-6.6s7.7 3 7.7 6.6-3.4 7.4-7.7 7.4z"/></svg>
+  </a>
   <section class="block">
     <h3>شغال على إيه</h3>
     <p id="pTask">—</p>
@@ -527,6 +540,8 @@
       pSince = document.getElementById("pSince"),
       pOutput = document.getElementById("pOutput"),
       pOutDate = document.getElementById("pOutDate");
+  var pWa = document.getElementById("pWa");
+  var WA_NUMBER = "16508702892";
 
   function personData(id){
     var list = (state.data && state.data.team) || [];
@@ -547,6 +562,16 @@
     setText(pOutput, d.output, "لسه مفيش مخرج");
     pSince.textContent = (d.taskSince||"").trim();
     pOutDate.textContent = (d.outputDate||"").trim();
+    if (pWa){
+      if (name){
+        pWa.hidden = false;
+        pWa.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(name + " ");
+        pWa.setAttribute("aria-label", "ابعتله مهمة: " + name);
+      } else {
+        pWa.hidden = true;
+        pWa.removeAttribute("href");
+      }
+    }
   }
   function openPanel(id){
     if (!state.openId) state.lastFocus = document.activeElement;
