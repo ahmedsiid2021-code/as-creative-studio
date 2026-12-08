@@ -183,7 +183,8 @@
   var labelLayer = el("g",{"class":"labels","pointer-events":"none"});
   scene.appendChild(labelLayer);
 
-  var statics = [];   // {node, depth}
+  var statics = [];   // {node, depth, zone}
+  var CURZONE = "";
   var persons = [];   // live people
 
   function el(tag, attrs, parent){
@@ -214,13 +215,13 @@
     el("polygon",{points:pts([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]]),fill:east},g);
     el("polygon",{points:pts([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]]),fill:near},g);
     el("polygon",{points:pts([[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]]),fill:top},g);
-    statics.push({node:g, depth:(x+w/2)+(y+d/2)});
+    statics.push({node:g, depth:(x+w/2)+(y+d/2), zone:CURZONE});
     return g;
   }
   function flat(x,y,w,d,fill,opacity){
     var g = el("g",{},world);
     el("polygon",{points:pts([[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0]]),fill:fill,"fill-opacity":opacity||1},g);
-    statics.push({node:g, depth:(x+w/2)+(y+d/2)-0.5});
+    statics.push({node:g, depth:(x+w/2)+(y+d/2)-0.5, zone:CURZONE});
     return g;
   }
 
@@ -254,6 +255,7 @@
   flat(60,600,240,150,C.rug,.5);
   flat(700,600,270,150,C.rug,.5);
 
+  CURZONE = "manager";
   /* ---- manager office (top-left) ---- */
   box(110,120,200,86,80,C.deskTop,C.deskNear,C.deskEast);
   box(104,114,212,98,6,C.slabTop,C.slabNear,C.slabEast,80);
@@ -261,6 +263,7 @@
   box(256,150,24,24,24,C.potTop,C.potNear,C.potEast,86);
   box(360,110,52,52,60,C.potTop,C.potNear,C.potEast);
 
+  CURZONE = "meetings";
   /* ---- meeting room (top-right) ---- */
   box(660,90,260,110,76,C.tableTop,C.tableNear,C.tableEast);
   box(700,110,40,40,10,"#FFFDF8","#EFE6D4","#DFD2BA",76);
@@ -272,6 +275,7 @@
   box(760,188,52,30,34,C.chairTop,C.chairNear,C.chairEast);
   box(856,188,52,30,34,C.chairTop,C.chairNear,C.chairEast);
 
+  CURZONE = "work";
   /* ---- 8 desks ---- */
   var DESKS = [
     [110,330],[350,330],[590,330],[830,330],
@@ -285,16 +289,19 @@
     box(x+134,y+42,18,18,18,"#FFFDF8","#EFE6D4","#DFD2BA",80);
   });
 
+  CURZONE = "cafe";
   /* ---- cafe (bottom-right) ---- */
   box(720,640,240,60,86,C.counterTop,C.counterNear,C.counterEast);
   box(730,600,52,52,42,C.tableTop,C.tableNear,C.tableEast);
   box(860,600,52,52,42,C.tableTop,C.tableNear,C.tableEast);
 
+  CURZONE = "market";
   /* ---- market shelves (bottom-left) ---- */
   box(60,640,220,54,120,C.shelfTop,C.shelfNear,C.shelfEast);
   box(70,700,60,40,44,"#C98F5E","#B37C4F","#9E6C43");
   box(150,700,60,40,34,"#9FB3A0","#8C9E8D","#7C8D7D");
 
+  CURZONE = "";
   /* ---- plants ---- */
   box(40,470,54,54,52,C.potTop,C.potNear,C.potEast);
   box(930,300,54,54,52,C.potTop,C.potNear,C.potEast);
@@ -442,12 +449,30 @@
   }
   var ZONES = {
     all:      {vb:[-520,-160,1190,880], title:""},
-    work:     {vb:zoneVB(60,290,1010,620,95),  title:"قاعة الشغل"},
-    meetings: {vb:zoneVB(620,30,960,250,95),   title:"اجتماعات"},
-    manager:  {vb:zoneVB(60,50,420,280,95),    title:"مكتب المدير"},
-    cafe:     {vb:zoneVB(690,550,1010,770,95), title:"كافيه"},
-    market:   {vb:zoneVB(30,590,320,770,95),   title:"السوق"}
+    work:     {vb:zoneVB(60,290,1010,620,40),  title:"قاعة الشغل"},
+    meetings: {vb:zoneVB(620,30,960,250,40),   title:"اجتماعات"},
+    manager:  {vb:zoneVB(60,50,420,280,40),    title:"مكتب المدير"},
+    cafe:     {vb:zoneVB(690,550,1010,770,40), title:"كافيه"},
+    market:   {vb:zoneVB(30,590,320,770,40),   title:"السوق"}
   };
+  var ZONERECT = {
+    work:[60,290,1010,620], meetings:[620,30,960,250], manager:[60,50,420,280],
+    cafe:[690,550,1010,770], market:[30,590,320,770]
+  };
+  function dimTo(name){
+    var r = (name && name !== "all") ? ZONERECT[name] : null;
+    for (var i=0;i<statics.length;i++){
+      var sq = statics[i];
+      var on = !r || !sq.zone || sq.zone === name;
+      sq.node.style.opacity = on ? "" : ".16";
+    }
+    for (var j=0;j<persons.length;j++){
+      var ps = persons[j];
+      var on2 = !r || (ps.x >= r[0] && ps.x <= r[2] && ps.y >= r[1] && ps.y <= r[3]);
+      ps.node.style.opacity = on2 ? "" : ".2";
+      if (ps.lab) ps.lab.style.opacity = on2 ? "" : ".14";
+    }
+  }
   var vbNow = ZONES.all.vb.slice(), vbFrom = null, vbTo = null, vbT = 0, vbDur = 0.7;
   var zoneTitle = document.getElementById("zoneTitle");
 
@@ -455,6 +480,7 @@
     var z = ZONES[name] || ZONES.all;
     vbFrom = vbNow.slice(); vbTo = z.vb.slice(); vbT = 0;
     zoneTitle.textContent = z.title || "";
+    dimTo(name);
     zoneTitle.classList.toggle("on", !!z.title);
     Array.prototype.forEach.call(document.querySelectorAll(".room"), function(b){
       b.classList.toggle("on", b.dataset.zone === name);
