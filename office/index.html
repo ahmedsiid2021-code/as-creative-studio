@@ -114,7 +114,7 @@
     .rooms{flex-direction:row;align-items:center;overflow-x:auto;gap:6px;padding:2px 0 4px;scrollbar-width:none}
     .rooms::-webkit-scrollbar{display:none}
     .room{white-space:nowrap;font-size:12.5px;padding:7px 11px;border-radius:999px;flex:0 0 auto;height:auto;align-self:center;text-align:center}
-    .stage{min-height:0;aspect-ratio:1310/960}
+    .stage{min-height:0;aspect-ratio:1680/1140}
     .panel{top:auto;left:0;right:0;bottom:0;width:100%;max-height:76vh;border-left:0;
       border-top:1px solid var(--line);border-radius:20px 20px 0 0;transform:translateY(105%);
       padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
@@ -134,7 +134,7 @@
 
 <div class="app">
   <main class="stage">
-    <svg id="scene" viewBox="-520 -160 1190 880" preserveAspectRatio="xMidYMid meet" aria-label="مكتب الفريق"></svg>
+    <svg id="scene" viewBox="-750 -260 1680 1140" preserveAspectRatio="xMidYMid meet" aria-label="مكتب الفريق"></svg>
     <div class="zone-title" id="zoneTitle"></div>
   </main>
   <nav class="rooms" id="rooms" aria-label="غرف المكتب">
@@ -239,60 +239,61 @@
   }
 
   /* floor + walls */
+  var FLOOR_W = 1260, FLOOR_D = 1000;
   (function room(){
     var g = el("g",{});
     scene.insertBefore(g, world);
-    el("polygon",{points:pts([[0,0,0],[1000,0,0],[1000,760,0],[0,760,0]]),fill:C.floor},g);
-    for (var i=0;i<=1000;i+=100) el("line",{x1:sx(i,0),y1:sy(i,0),x2:sx(i,760),y2:sy(i,760),stroke:C.grid,"stroke-width":1.2},g);
-    for (var j=0;j<=760;j+=100) el("line",{x1:sx(0,j),y1:sy(0,j),x2:sx(1000,j),y2:sy(1000,j),stroke:C.grid,"stroke-width":1.2},g);
+    el("polygon",{points:pts([[0,0,0],[FLOOR_W,0,0],[FLOOR_W,FLOOR_D,0],[0,FLOOR_D,0]]),fill:C.floor},g);
+    for (var i=0;i<=FLOOR_W;i+=100) el("line",{x1:sx(i,0),y1:sy(i,0),x2:sx(i,FLOOR_D),y2:sy(i,FLOOR_D),stroke:C.grid,"stroke-width":1.2},g);
+    for (var j=0;j<=FLOOR_D;j+=100) el("line",{x1:sx(0,j),y1:sy(0,j),x2:sx(FLOOR_W,j),y2:sy(FLOOR_W,j),stroke:C.grid,"stroke-width":1.2},g);
     // back wall
-    el("polygon",{points:pts([[0,0,0],[1000,0,0],[1000,0,260],[0,0,260]]),fill:C.wallA},g);
+    el("polygon",{points:pts([[0,0,0],[FLOOR_W,0,0],[FLOOR_W,0,260],[0,0,260]]),fill:C.wallA},g);
     // left wall
-    el("polygon",{points:pts([[0,0,0],[0,760,0],[0,760,260],[0,0,260]]),fill:C.wallB},g);
+    el("polygon",{points:pts([[0,0,0],[0,FLOOR_D,0],[0,FLOOR_D,260],[0,0,260]]),fill:C.wallB},g);
     // skirting
-    el("polygon",{points:pts([[0,0,0],[1000,0,0],[1000,0,14],[0,0,14]]),fill:C.base},g);
-    el("polygon",{points:pts([[0,0,0],[0,760,0],[0,760,14],[0,0,14]]),fill:C.base},g);
+    el("polygon",{points:pts([[0,0,0],[FLOOR_W,0,0],[FLOOR_W,0,14],[0,0,14]]),fill:C.base},g);
+    el("polygon",{points:pts([[0,0,0],[0,FLOOR_D,0],[0,FLOOR_D,14],[0,0,14]]),fill:C.base},g);
     // window on the back wall
-    el("polygon",{points:pts([[600,0,90],[900,0,90],[900,0,230],[600,0,230]]),fill:"#FFF6DC","fill-opacity":.95},g);
-    el("polygon",{points:pts([[600,0,90],[900,0,90],[900,0,230],[600,0,230]]),fill:"none",stroke:"#D8C6A4","stroke-width":6},g);
-    el("line",{x1:sx(750,0),y1:sy(750,0,90),x2:sx(750,0),y2:sy(750,0,230),stroke:"#D8C6A4","stroke-width":6},g);
+    el("polygon",{points:pts([[860,0,90],[1180,0,90],[1180,0,230],[860,0,230]]),fill:"#FFF6DC","fill-opacity":.95},g);
+    el("polygon",{points:pts([[860,0,90],[1180,0,90],[1180,0,230],[860,0,230]]),fill:"none",stroke:"#D8C6A4","stroke-width":6},g);
+    el("line",{x1:sx(1020,0),y1:sy(1020,0,90),x2:sx(1020,0),y2:sy(1020,0,230),stroke:"#D8C6A4","stroke-width":6},g);
     // studio sign on the back wall
-    el("polygon",{points:pts([[120,0,150],[520,0,150],[520,0,215],[120,0,215]]),fill:"#FFFDF7","fill-opacity":.75,stroke:"#C9AE84","stroke-width":3},g);
-    var t = el("text",{x:sx(320,0),y:sy(320,0,178),"text-anchor":"middle","font-size":30,"font-weight":700,fill:"#9A7A46","letter-spacing":6},g);
+    el("polygon",{points:pts([[160,0,150],[640,0,150],[640,0,215],[160,0,215]]),fill:"#FFFDF7","fill-opacity":.75,stroke:"#C9AE84","stroke-width":3},g);
+    var t = el("text",{x:sx(400,0),y:sy(400,0,178),"text-anchor":"middle","font-size":36,"font-weight":700,fill:"#9A7A46","letter-spacing":7},g);
     t.textContent = "A.S. CREATIVE STUDIO";
   })();
 
   /* rugs */
-  flat(60,60,300,180,C.rug,.55);
-  flat(620,40,330,240,C.rug,.45);
-  flat(60,600,240,150,C.rug,.5);
-  flat(700,600,270,150,C.rug,.5);
+  flat(70,60,340,200,C.rug,.5);
+  flat(830,50,360,250,C.rug,.42);
+  flat(50,830,300,160,C.rug,.45);
+  flat(950,830,290,160,C.rug,.45);
 
   CURZONE = "manager";
   /* ---- manager office (top-left) ---- */
-  box(110,120,200,86,80,C.deskTop,C.deskNear,C.deskEast);
-  box(104,114,212,98,6,C.slabTop,C.slabNear,C.slabEast,80);
-  box(170,142,70,26,34,C.monTop,C.monNear,C.monEast,86);
-  box(256,150,24,24,24,C.potTop,C.potNear,C.potEast,86);
-  box(360,110,52,52,60,C.potTop,C.potNear,C.potEast);
+  box(90,110,260,108,80,C.deskTop,C.deskNear,C.deskEast);
+  box(84,104,272,120,6,C.slabTop,C.slabNear,C.slabEast,80);
+  box(170,140,82,30,36,C.monTop,C.monNear,C.monEast,86);
+  box(320,150,26,26,26,C.potTop,C.potNear,C.potEast,86);
+  box(400,95,56,56,62,C.potTop,C.potNear,C.potEast);
 
   CURZONE = "meetings";
   /* ---- meeting room (top-right) ---- */
-  box(660,90,260,110,76,C.tableTop,C.tableNear,C.tableEast);
-  box(700,110,40,40,10,"#FFFDF8","#EFE6D4","#DFD2BA",76);
-  box(800,150,44,44,8,"#C98F5E","#B37C4F","#9E6C43",76);
-  box(672,72,52,30,34,C.chairTop,C.chairNear,C.chairEast);
-  box(760,72,52,30,34,C.chairTop,C.chairNear,C.chairEast);
-  box(856,72,52,30,34,C.chairTop,C.chairNear,C.chairEast);
-  box(672,188,52,30,34,C.chairTop,C.chairNear,C.chairEast);
-  box(760,188,52,30,34,C.chairTop,C.chairNear,C.chairEast);
-  box(856,188,52,30,34,C.chairTop,C.chairNear,C.chairEast);
+  box(850,100,340,140,78,C.tableTop,C.tableNear,C.tableEast);
+  box(900,130,52,52,10,"#FFFDF8","#EFE6D4","#DFD2BA",78);
+  box(1030,180,56,56,8,"#C98F5E","#B37C4F","#9E6C43",78);
+  box(864,70,58,34,36,C.chairTop,C.chairNear,C.chairEast);
+  box(994,70,58,34,36,C.chairTop,C.chairNear,C.chairEast);
+  box(1124,70,58,34,36,C.chairTop,C.chairNear,C.chairEast);
+  box(864,236,58,34,36,C.chairTop,C.chairNear,C.chairEast);
+  box(994,236,58,34,36,C.chairTop,C.chairNear,C.chairEast);
+  box(1124,236,58,34,36,C.chairTop,C.chairNear,C.chairEast);
 
   CURZONE = "work";
   /* ---- 8 desks ---- */
   var DESKS = [
-    [110,330],[350,330],[590,330],[830,330],
-    [110,530],[350,530],[590,530],[830,530]
+    [140,440],[420,440],[700,440],[980,440],
+    [140,680],[420,680],[700,680],[980,680]
   ];
   DESKS.forEach(function(d){
     var x=d[0], y=d[1];
@@ -304,20 +305,22 @@
 
   CURZONE = "cafe";
   /* ---- cafe (bottom-right) ---- */
-  box(720,640,240,60,86,C.counterTop,C.counterNear,C.counterEast);
-  box(730,600,52,52,42,C.tableTop,C.tableNear,C.tableEast);
-  box(860,600,52,52,42,C.tableTop,C.tableNear,C.tableEast);
+  box(980,890,260,66,88,C.counterTop,C.counterNear,C.counterEast);
+  box(930,826,62,62,44,C.tableTop,C.tableNear,C.tableEast);
+  box(1070,826,62,62,44,C.tableTop,C.tableNear,C.tableEast);
 
   CURZONE = "market";
   /* ---- market shelves (bottom-left) ---- */
-  box(60,640,220,54,120,C.shelfTop,C.shelfNear,C.shelfEast);
-  box(70,700,60,40,44,"#C98F5E","#B37C4F","#9E6C43");
-  box(150,700,60,40,34,"#9FB3A0","#8C9E8D","#7C8D7D");
+  box(50,890,260,62,124,C.shelfTop,C.shelfNear,C.shelfEast);
+  box(60,822,70,46,46,"#C98F5E","#B37C4F","#9E6C43");
+  box(150,822,70,40,36,"#9FB3A0","#8C9E8D","#7C8D7D");
 
   CURZONE = "";
   /* ---- plants ---- */
-  box(40,470,54,54,52,C.potTop,C.potNear,C.potEast);
-  box(930,300,54,54,52,C.potTop,C.potNear,C.potEast);
+  box(30,420,54,54,52,C.potTop,C.potNear,C.potEast);
+  box(1180,600,54,54,52,C.potTop,C.potNear,C.potEast);
+  box(560,150,56,56,60,C.potTop,C.potNear,C.potEast);
+  box(30,640,54,54,52,C.potTop,C.potNear,C.potEast);
 
   /* ---------- people ---------- */
   var PEOPLE = [
@@ -333,12 +336,19 @@
 
   function deskSpot(i){ var d=DESKS[i]; return [d[0]+85, d[1]-42]; }
 
+  var AISLE_TOP = 350, AISLE_MID = 570, AISLE_LOW = 810;
+  var AISLE_X = [365, 645, 645, 925];
+
   function routesFor(p){
     var s = deskSpot(p.desk), x = s[0], y = s[1];
-    if (p.route==="A") return [[x,y],[x,455],[x+150,455],[x+150,300],[x,y]];
-    if (p.route==="B") return [[x,y],[x,470],[700,470],[700,250],[640,250],[700,470],[x,470],[x,y]];
-    if (p.route==="C") return [[x,y],[x,640],[820,640],[820,690],[x,690],[x,640],[x,y]];
-    return [[x,y],[x,120],[260,120],[260,300],[x,300],[x,y]];
+    var col = p.desk % 4, row = p.desk < 4 ? 0 : 1;
+    var v = AISLE_X[col];
+    var near = row === 0 ? AISLE_TOP : AISLE_MID;
+    var far  = row === 0 ? AISLE_MID : AISLE_LOW;
+    if (p.route === "B"){ far = row === 0 ? AISLE_LOW : AISLE_TOP; }
+    if (p.route === "C"){ v = col < 2 ? AISLE_X[3] : AISLE_X[0]; far = row === 0 ? AISLE_LOW : AISLE_TOP; }
+    if (p.route === "D"){ v = col < 2 ? AISLE_X[1] : AISLE_X[2]; }
+    return [[x,y],[x,near],[v,near],[v,far],[v,near],[x,near]];
   }
 
   function makePerson(p){
@@ -365,8 +375,8 @@
     el("circle",{cx:8,cy:-122,r:2.6,fill:"#2A2420"},body);
     // label
     var lab = el("g",{class:"lbl"},labelLayer);
-    el("rect",{class:"pill",x:-42,y:-192,width:84,height:30,rx:15,fill:"rgba(255,253,248,.95)",stroke:"rgba(176,141,87,.55)","stroke-width":2},lab);
-    var tx = el("text",{class:"pill-t",x:0,y:-170,"text-anchor":"middle","font-size":19,"font-weight":700,fill:"#3F382F"},lab);
+    el("rect",{class:"pill",x:-54,y:-204,width:108,height:38,rx:19,fill:"rgba(255,253,248,.95)",stroke:"rgba(176,141,87,.55)","stroke-width":2},lab);
+    var tx = el("text",{class:"pill-t",x:0,y:-175,"text-anchor":"middle","font-size":26,"font-weight":700,fill:"#3F382F"},lab);
     tx.textContent = p.name;
 
     world.appendChild(g);
@@ -396,7 +406,7 @@
   }
 
   /* ---------- animation ---------- */
-  var SPEED = 52;
+  var SPEED = 56;
   var last = 0, running = true;
 
   function tick(now){
@@ -461,18 +471,18 @@
     return [minx,miny,w,h];
   }
   var ZONES = {
-    all:      {vb:[-520,-160,1190,880], title:""},
-    work:     {vb:zoneVB(60,290,1010,620,40),  title:"قاعة الشغل"},
-    meetings: {vb:zoneVB(620,30,960,250,40),   title:"اجتماعات"},
-    manager:  {vb:zoneVB(60,50,420,280,40),    title:"مكتب المدير"},
-    cafe:     {vb:zoneVB(690,550,1010,770,40), title:"كافيه"},
-    market:   {vb:zoneVB(30,590,320,770,40),   title:"السوق"}
+    all:      {vb:[-750,-260,1680,1140], title:""},
+    work:     {vb:zoneVB(100,400,1190,800,40),  title:"قاعة الشغل"},
+    meetings: {vb:zoneVB(800,40,1220,290,40),   title:"اجتماعات"},
+    manager:  {vb:zoneVB(40,60,440,300,40),     title:"مكتب المدير"},
+    cafe:     {vb:zoneVB(940,830,1260,1000,40), title:"كافيه"},
+    market:   {vb:zoneVB(40,830,340,1000,40),   title:"السوق"}
   };
   var zoneHi = el("g",{},scene);
   scene.insertBefore(zoneHi, world);
   var hiPoly = {};
   (function(){
-    var defs = {"work":[60,290,1010,620],"meetings":[620,30,960,250],"manager":[60,50,420,280],"cafe":[690,550,1010,770],"market":[30,590,320,770]};
+    var defs = {"work":[100,400,1190,800],"meetings":[800,30,1240,300],"manager":[40,60,500,320],"cafe":[900,800,1260,1000],"market":[20,800,340,1000]};
     for (var k in defs){ if (!defs.hasOwnProperty(k)) continue;
       var d = defs[k];
       var g = el("g",{"opacity":"0"},zoneHi);
@@ -481,8 +491,8 @@
     }
   })();
   var ZONERECT = {
-    work:[60,290,1010,620], meetings:[620,30,960,250], manager:[60,50,420,280],
-    cafe:[690,550,1010,770], market:[30,590,320,770]
+    work:[100,400,1190,800], meetings:[800,30,1240,300], manager:[40,60,500,320],
+    cafe:[900,800,1260,1000], market:[20,800,340,1000]
   };
   function dimTo(name){
     var r = (name && name !== "all") ? ZONERECT[name] : null;
