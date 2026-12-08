@@ -1,0 +1,33 @@
+{
+  "studio": "A.S. Creative Studio",
+  "updated": "2026-12-08",
+  "team": [
+    {
+      "id": "omar",
+      "name": "عمر",
+      "role": "مساعد المبيعات وتطوير الأعمال",
+      "task": "",
+      "taskSince": "",
+      "output": "",
+      "outputDate": ""
+    },
+    {
+      "id": "salma",
+      "name": "سلمى",
+      "role": "استراتيجية السوشيال ميديا وكتابة المحتوى",
+      "task": "",
+      "taskSince": "",
+      "output": "",
+      "outputDate": ""
+    },
+    {
+      "id": "youssef",
+      "name": "يوسف",
+      "role": "مساعد التصميم البصري",
+      "task": "",
+      "taskSince": "",
+      "output": "",
+      "outputDate": ""
+    }
+  ]
+}
