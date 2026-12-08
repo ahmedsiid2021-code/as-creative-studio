@@ -100,11 +100,11 @@
   .person.is-open .pill-t{fill:#FFFDF8}
 
   @media (max-width:760px){
-    .app{grid-template-columns:1fr;gap:6px;padding:6px 8px 0}
-    .rooms{flex-direction:row;overflow-x:auto;gap:6px;padding:2px 0 4px;scrollbar-width:none}
+    .app{flex:0 0 auto;grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;gap:8px;padding:6px 8px 0}
+    .rooms{flex-direction:row;align-items:center;overflow-x:auto;gap:6px;padding:2px 0 4px;scrollbar-width:none}
     .rooms::-webkit-scrollbar{display:none}
-    .room{white-space:nowrap;font-size:12.5px;padding:7px 11px;border-radius:999px;flex:0 0 auto}
-    .stage{min-height:0}
+    .room{white-space:nowrap;font-size:12.5px;padding:7px 11px;border-radius:999px;flex:0 0 auto;height:auto;align-self:center;text-align:center}
+    .stage{min-height:0;aspect-ratio:1310/960}
     .panel{top:auto;left:0;right:0;bottom:0;width:100%;max-height:76vh;border-left:0;
       border-top:1px solid var(--line);border-radius:20px 20px 0 0;transform:translateY(105%);
       padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
@@ -124,7 +124,7 @@
 
 <div class="app">
   <main class="stage">
-    <svg id="scene" viewBox="-560 -250 1290 950" preserveAspectRatio="xMidYMid meet" aria-label="مكتب الفريق"></svg>
+    <svg id="scene" viewBox="-520 -160 1190 880" preserveAspectRatio="xMidYMid meet" aria-label="مكتب الفريق"></svg>
     <div class="zone-title" id="zoneTitle"></div>
   </main>
   <nav class="rooms" id="rooms" aria-label="غرف المكتب">
@@ -180,6 +180,8 @@
   var scene = document.getElementById("scene");
   var world = document.createElementNS(NS,"g");
   scene.appendChild(world);
+  var labelLayer = el("g",{"class":"labels","pointer-events":"none"});
+  scene.appendChild(labelLayer);
 
   var statics = [];   // {node, depth}
   var persons = [];   // live people
@@ -193,7 +195,7 @@
 
   /* ---------- scene furniture ---------- */
   var C = {
-    floor:"#CDBB9C", grid:"rgba(96,76,46,.26)",
+    floor:"#BFA783", grid:"rgba(78,58,32,.28)",
     wallA:"#F3EADA", wallB:"#E8DCC6", base:"#C9B392",
     deskTop:"#EADCC0", deskNear:"#CDB592", deskEast:"#BBA079",
     slabTop:"#F2E8D2", slabNear:"#D6C2A0", slabEast:"#C6B089",
@@ -342,13 +344,13 @@
     el("circle",{cx:-8,cy:-122,r:2.6,fill:"#2A2420"},body);
     el("circle",{cx:8,cy:-122,r:2.6,fill:"#2A2420"},body);
     // label
-    var lab = el("g",{class:"lbl"},g);
+    var lab = el("g",{class:"lbl"},labelLayer);
     el("rect",{class:"pill",x:-42,y:-192,width:84,height:30,rx:15,fill:"rgba(255,253,248,.95)",stroke:"rgba(176,141,87,.55)","stroke-width":2},lab);
     var tx = el("text",{class:"pill-t",x:0,y:-170,"text-anchor":"middle","font-size":19,"font-weight":700,fill:"#3F382F"},lab);
     tx.textContent = p.name;
 
     world.appendChild(g);
-    var st = {p:p, node:g, body:body, legL:legL, legR:legR,
+    var st = {p:p, node:g, lab:lab, body:body, legL:legL, legR:legR,
               route:routesFor(p), seg:0, t:0, pause:0.8+Math.random()*2,
               x:0, y:0, face:1, depth:0, slot:-1};
     var s0 = st.route[0];
@@ -408,7 +410,9 @@
 
       var bob = walking ? Math.sin(now/110 + i)*2.6 : Math.sin(now/620 + i*1.7)*1.4;
       var lean = walking ? Math.sin(now/110 + i)*2.2 : 0;
-      st.node.setAttribute("transform","translate("+sx(st.x,st.y).toFixed(1)+","+(sy(st.x,st.y,0)+bob).toFixed(1)+") scale("+st.face+",1)");
+      var tstr = "translate("+sx(st.x,st.y).toFixed(1)+","+(sy(st.x,st.y,0)+bob).toFixed(1)+")";
+      st.node.setAttribute("transform", tstr+" scale("+st.face+",1)");
+      if (st.lab) st.lab.setAttribute("transform", tstr);
       st.body.setAttribute("transform","rotate("+(walking?lean:0).toFixed(2)+")");
       var swing = walking ? Math.sin(now/110 + i)*10 : 0;
       st.legL.setAttribute("transform","rotate("+swing+" -11 -84)");
@@ -437,7 +441,7 @@
     return [minx,miny,w,h];
   }
   var ZONES = {
-    all:      {vb:[-580,-260,1310,960], title:""},
+    all:      {vb:[-520,-160,1190,880], title:""},
     work:     {vb:zoneVB(60,290,1010,620,30),  title:"قاعة الشغل"},
     meetings: {vb:zoneVB(620,30,960,250,30),   title:"اجتماعات"},
     manager:  {vb:zoneVB(60,50,420,280,30),    title:"مكتب المدير"},
