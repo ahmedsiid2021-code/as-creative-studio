@@ -455,6 +455,18 @@
     cafe:     {vb:zoneVB(690,550,1010,770,40), title:"كافيه"},
     market:   {vb:zoneVB(30,590,320,770,40),   title:"السوق"}
   };
+  var zoneHi = el("g",{},scene);
+  scene.insertBefore(zoneHi, world);
+  var hiPoly = {};
+  (function(){
+    var defs = {"work":[60,290,1010,620],"meetings":[620,30,960,250],"manager":[60,50,420,280],"cafe":[690,550,1010,770],"market":[30,590,320,770]};
+    for (var k in defs){ if (!defs.hasOwnProperty(k)) continue;
+      var d = defs[k];
+      var g = el("g",{"opacity":"0"},zoneHi);
+      el("polygon",{points:pts([[d[0],d[1],1],[d[2],d[1],1],[d[2],d[3],1],[d[0],d[3],1]]),fill:"none",stroke:"#B08D57","stroke-width":5,"stroke-dasharray":"16 11","stroke-linejoin":"round"},g);
+      hiPoly[k] = g;
+    }
+  })();
   var ZONERECT = {
     work:[60,290,1010,620], meetings:[620,30,960,250], manager:[60,50,420,280],
     cafe:[690,550,1010,770], market:[30,590,320,770]
@@ -464,15 +476,16 @@
     for (var i=0;i<statics.length;i++){
       var sq = statics[i];
       var on = !r || !sq.zone || sq.zone === name;
-      sq.node.style.opacity = on ? "" : ".16";
+      sq.node.style.opacity = on ? "" : ".05";
     }
     for (var j=0;j<persons.length;j++){
       var ps = persons[j];
-      var on2 = !r || (ps.x >= r[0] && ps.x <= r[2] && ps.y >= r[1] && ps.y <= r[3]);
-      ps.node.style.opacity = on2 ? "" : ".2";
-      if (ps.lab) ps.lab.style.opacity = on2 ? "" : ".14";
+      var on2 = !r || name === "work";
+      ps.node.style.opacity = on2 ? "" : ".07";
+      if (ps.lab) ps.lab.style.opacity = on2 ? "" : ".05";
     }
   }
+  ["work","meetings","manager","cafe","market"].forEach(function(k){ ZONES[k].vb = ZONES.all.vb.slice(); });
   var vbNow = ZONES.all.vb.slice(), vbFrom = null, vbTo = null, vbT = 0, vbDur = 0.7;
   var zoneTitle = document.getElementById("zoneTitle");
 
@@ -481,6 +494,7 @@
     vbFrom = vbNow.slice(); vbTo = z.vb.slice(); vbT = 0;
     zoneTitle.textContent = z.title || "";
     dimTo(name);
+    for (var hk in hiPoly){ if (hiPoly.hasOwnProperty(hk)) hiPoly[hk].setAttribute("opacity", (hk === name) ? "1" : "0"); }
     zoneTitle.classList.toggle("on", !!z.title);
     Array.prototype.forEach.call(document.querySelectorAll(".room"), function(b){
       b.classList.toggle("on", b.dataset.zone === name);
@@ -618,6 +632,7 @@
 
   var hash = (location.hash||"").replace("#","");
   if (hash && document.querySelector('.person[aria-label^="' + hash + '"]') === null){ /* noop */ }
+  if (hash && ZONES[hash]) { setZone(hash); }
   if (hash) {
     var found = persons.filter(function(st){ return st.p.id === hash; })[0];
     if (found) openPanel(hash);
