@@ -479,3 +479,5 @@ img.brand-mark{object-fit:cover;border-radius:50%;background:#0d1230;padding:0;d
 .coord-img{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
 .coord-thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #cfdad6}
 @media (max-width:760px){.proj-col{min-width:0}}
+
+@media (max-width:760px){#boardGroupSel{min-width:104px}.view-tools select{min-width:96px}}
