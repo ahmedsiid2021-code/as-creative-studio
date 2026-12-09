@@ -4,7 +4,8 @@
   const esc = (s) => App.esc(s);
   const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
 
-  App.coord = { draft: '', campaign: false, brand: false, plan: null, running: false, status: '', err: '', result: null };
+  App.coord = { draft: '', campaign: false, brand: false, plan: null, running: false, status: '', err: '', result: null, image: null };
+  App.coordImages = {};
 
   const deptName = (id) => {
     const d = (App.state.departments || []).find((x) => x.id === id);
@@ -16,6 +17,7 @@
     const hints = [];
     if (App.coord.campaign) hints.push('صاحب الاستوديو حدّد إن ده حملة تسويقية: لازم فيها محتوى + تصميم + إعلانات.');
     if (App.coord.brand) hints.push('صاحب الاستوديو حدّد إن ده هوية بصرية: لازم فيها تصميم + محتوى يشرح الهوية.');
+    if (App.coord.image) hints.push('مرفق مع الطلب صورة للمنتج، خدها في الحسبان في الخطة.');
     return [
       'أنت منسّق فريق A.S. Creative Studio: استوديو تصميم بالذكاء الاصطناعي في مصر (سوشيال ميديا، إعلانات جاهزة من صورة المنتج، ريتوش قبل/بعد، فيديو قصير).',
       'الفريق المتاح:',
@@ -64,6 +66,7 @@
 
   App.coordSuggest = async function () {
     const req = (App.coord.draft || '').trim();
+    const img = App.coord.image || null;
     if (req.length < 4) { setStatus('اكتب الطلب الأول (سطر واحد يكفي).', true); return; }
     if (App.coord.running) return;
     App.coord.plan = null; App.coord.result = null; App.coord.err = '';
@@ -72,6 +75,7 @@
     try {
       const out = await App.geminiCall(App.coordinatorPrompt(req), {
         maxTokens: 1200,
+        image: img,
         onStatus: (m) => setStatus('المنسّق بيقرا الطلب… ' + m)
       });
       const plan = App.coordParse(out);
@@ -111,6 +115,7 @@
         const first = App.person(item.ids[0]);
         const t = App.addTask({ title: item.title, project: 'طلب الشركة', ownerId: first.id, deptId: first.deptId, output: item.output || plan.request, status: 'new' });
         t.coordRequest = plan.request;
+        if (App.coord.image) App.coordImages[t.id] = App.coord.image;
         t.coordSummary = plan.summary;
         made.push({ id: t.id, ids: item.ids, title: item.title });
       }
@@ -178,7 +183,11 @@
       '<div class="coord-opts">' +
       '<label><input type="checkbox" data-coord-campaign' + (c.campaign ? ' checked' : '') + '> حملة</label>' +
       '<label><input type="checkbox" data-coord-brand' + (c.brand ? ' checked' : '') + '> هوية بصرية</label>' +
-      '<span class="sub">اختياري — يساعد المنسّق يختار الأقسام</span></div>';
+      '<span class="sub">اختياري — يساعد المنسّق يختار الأقسام</span></div>' +
+      '<div class="coord-img">' + (c.image
+        ? '<img class="coord-thumb" src="' + esc(c.image.dataUrl) + '" alt="صورة الطلب"><span class="sub">صورة مرفقة: ' + esc(c.image.name || '') + '</span><button class="btn btn-sm" data-coord-img-clear>شيل الصورة</button>'
+        : '<button class="btn btn-sm" data-coord-img-pick>📎 صورة للمنتج (اختياري)</button><input type="file" accept="image/*" data-coord-image hidden>') +
+      '</div>';
     if (plan) {
       html += '<div class="coord-plan"><div class="sub" style="margin-bottom:6px">الخطة المقترحة' + (plan.summary ? ': ' + esc(plan.summary) : '') + '</div>' +
         plan.tasks.map((it, i) => '<div class="coord-task"><div class="coord-n">' + (i + 1) + '</div><div><b>' + esc(it.title) + '</b>' +
@@ -208,7 +217,15 @@
       $$('[data-coord-input]').forEach((t) => { if (t !== e.target) t.value = e.target.value; });
     }
   });
-  document.addEventListener('change', (e) => {
+  document.addEventListener('change', async (e) => {
+    if (e.target.matches('[data-coord-image]')) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > 4 * 1024 * 1024) { setStatus('الصورة كبيرة (أكبر من ٤ ميجا). اختار صورة أصغر.', true); return; }
+      const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+      App.coord.image = { dataUrl: dataUrl, name: f.name };
+      renderCoord();
+    }
     if (e.target.matches('[data-coord-campaign]')) App.coord.campaign = e.target.checked;
     if (e.target.matches('[data-coord-brand]')) App.coord.brand = e.target.checked;
   });
@@ -217,6 +234,8 @@
     if ((b = e.target.closest('[data-coord-suggest]'))) { e.preventDefault(); App.coordSuggest(); }
     else if ((b = e.target.closest('[data-coord-run]'))) { e.preventDefault(); App.runPlan(); }
     else if ((b = e.target.closest('[data-coord-run-resume]'))) { e.preventDefault(); App.runPlan(true); }
+    else if ((b = e.target.closest('[data-coord-img-pick]'))) { e.preventDefault(); const inp = document.querySelector('[data-coord-image]'); if (inp) inp.click(); }
+    else if ((b = e.target.closest('[data-coord-img-clear]'))) { e.preventDefault(); App.coord.image = null; renderCoord(); }
     else if ((b = e.target.closest('[data-coord-cancel]'))) { e.preventDefault(); App.coord.plan = null; App.coord.status = ''; App.coord.err = ''; renderCoord(); }
     else if ((b = e.target.closest('[data-coord-board]'))) { e.preventDefault(); App.goto('board'); App.renderBoard(); }
     else if ((b = e.target.closest('[data-coord-reset]'))) { e.preventDefault(); App.coord = { draft: '', campaign: false, brand: false, plan: null, running: false, status: '', err: '', result: null }; renderCoord(); }
