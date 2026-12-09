@@ -524,10 +524,36 @@
     return 'جيمناي رجّع خطأ ' + status + ': ' + raw.slice(0, 160);
   };
 
-  App.geminiCall = async function (text, opts) {
+  App.GEMINI_MODELS_STORE = 'as_studio_hq_gemini_models';
+  App.cachedModels = function () {
+    try { return JSON.parse(localStorage.getItem(App.GEMINI_MODELS_STORE) || '[]'); } catch (e) { return []; }
+  };
+  App.listGeminiModels = async function () {
     const key = App.geminiKey();
     if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e; }
-    const model = (opts && opts.model) || App.geminiModel();
+    let res;
+    try {
+      res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key));
+    } catch (err) { const e = new Error('network'); e.code = 'network'; throw e; }
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data)); e.code = 'api'; e.status = res.status; throw e; }
+    const list = ((data && data.models) || [])
+      .filter((m) => (m.supportedGenerationMethods || []).indexOf('generateContent') > -1)
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter(Boolean);
+    try { localStorage.setItem(App.GEMINI_MODELS_STORE, JSON.stringify(list)); } catch (e) {}
+    return list;
+  };
+  App.pickGeminiModel = function (list) {
+    const pref = ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-1.5-flash'];
+    for (const m of pref) if (list.indexOf(m) > -1) return m;
+    return list[0] || '';
+  };
+
+  App.geminiRaw = async function (model, text, maxTokens) {
+    const key = App.geminiKey();
+    if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e; }
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
       ':generateContent?key=' + encodeURIComponent(key);
     let res;
@@ -537,7 +563,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: text }] }],
-          generationConfig: { temperature: 0.7, maxOutputTokens: (opts && opts.maxTokens) || 1400 }
+          generationConfig: { temperature: 0.7, maxOutputTokens: maxTokens || 1400 }
         })
       });
     } catch (err) { const e = new Error('network'); e.code = 'network'; throw e; }
@@ -549,5 +575,28 @@
     const out = parts.map((x) => x.text || '').join('\n').trim();
     if (!out) { const e = new Error('جيمناي رجّع رد فاضي (يمكن المحتوى اتحجب أو التوكنز خلصت). جرّب تاني.'); e.code = 'empty'; throw e; }
     return out;
+  };
+
+  /* Calls the saved model; on "model not found" it lists the models available to the key,
+     retries once with the next one, saves it, and records which model worked. */
+  App.geminiCall = async function (text, opts) {
+    const maxTokens = opts && opts.maxTokens;
+    const first = (opts && opts.model) || App.geminiModel();
+    App.geminiUsed = first;
+    App.geminiSwitched = '';
+    try {
+      return await App.geminiRaw(first, text, maxTokens);
+    } catch (err) {
+      if (!(err.code === 'api' && err.status === 404)) throw err;
+      let list = [];
+      try { list = await App.listGeminiModels(); } catch (e2) { throw err; }
+      const next = [App.pickGeminiModel(list)].concat(list).filter((m) => m && m !== first)[0];
+      if (!next) throw err;
+      const out = await App.geminiRaw(next, text, maxTokens);
+      App.setGeminiModel(next);
+      App.geminiUsed = next;
+      App.geminiSwitched = first + ' ← ' + next;
+      return out;
+    }
   };
 })();
