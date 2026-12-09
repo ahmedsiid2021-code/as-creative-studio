@@ -482,17 +482,33 @@
   App.GEMINI_KEY_STORE = 'as_studio_hq_gemini_key';
   App._gemKey = '';
   App.GEMINI_MODEL_STORE = 'as_studio_hq_gemini_model';
-  App.DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
-  // Free AI Studio keys have no pro quota and no tts/image models: only plain flash text ids pass.
+  // Model ids are never a hardcoded chain: the list comes from the key's own ListModels response.
+  // These four only order the discovered list (free-tier flash text models), newest first.
+  App.GEMINI_PREF = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  App.BLOCKED_MODEL = /pro|tts|audio|speech|live|transcribe|embedding|embed|imagen|image|veo|aqa|learnlm|vision|gemma|carbon|neon|argon|hydrogen|computer-use|banana|nano/;
   App.isTextModel = function (m) {
     const n = String(m || '').toLowerCase().trim().replace(/^\/?models\//, '');
     if (!n) return false;
-    if (/pro|tts|audio|speech|live|embedding|embed|imagen|image|veo|aqa|learnlm|vision|gemma/.test(n)) return false;
-    return /^gemini-[0-9.]*-?flash/.test(n) || /^gemini-flash/.test(n);
+    if (App.BLOCKED_MODEL.test(n)) return false;
+    // 1.x and 2.x generations are deprecated for new keys: never selected or tried
+    if (/^gemini-(1|2)(\.|-|$)/.test(n)) return false;
+    return /^gemini-[0-9][0-9.]*-flash/.test(n) || /^gemini-flash/.test(n);
   };
-  App.GEMINI_PREF = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
+  App.rankModels = function (list) {
+    const pref = App.GEMINI_PREF;
+    const ver = (id) => { const m = /^gemini-(\d+)(?:\.(\d+))?/.exec(id); return m ? parseInt(m[1], 10) * 100 + parseInt(m[2] || '0', 10) : 0; };
+    const score = (id) => {
+      const i = pref.indexOf(id);
+      if (i > -1) return 1000 - i;
+      let s = ver(id);
+      if (/lite/.test(id)) s -= 0.5;
+      if (/preview|exp/.test(id)) s -= 0.25;
+      return s;
+    };
+    return (list || []).filter(App.isTextModel).slice().sort((a, b) => score(b) - score(a));
+  };
   App.geminiQuotaMsg = function (model, also) {
-    return 'حصة موديل ' + model + (also && also !== model ? ' (وكذلك ' + also + ')' : '') + ' خلصت دلوقتي (جوجل ردّ 429). الحصة بترجع لوحدها بعد شوية، فاستنى دقايق وجرّب تاني — مش محتاج تظبط حاجة.';
+    return 'حصة موديل ' + model + (also && also !== model ? ' (وكذلك ' + also + ')' : '') + ' خلصت دلوقتي (جوجل ردّ 429). الحصة بترجع لوحدها بعد شوية (بتتصفّر نص الليل بتوقيت المحيط الهادي)، فاستنى دقايق وجرّب تاني — والقايمة اللي بستخدمها دي متجباة من جوجل.';
   };
 
   App.geminiKey = function () {
@@ -509,16 +525,35 @@
     try { localStorage.removeItem(App.GEMINI_KEY_STORE); } catch (e) {}
   };
   App.geminiModel = function () {
-    try {
-      const saved = localStorage.getItem(App.GEMINI_MODEL_STORE);
-      if (saved && App.isTextModel(saved)) return saved;
-      return App.DEFAULT_GEMINI_MODEL;
-    } catch (e) { return App.DEFAULT_GEMINI_MODEL; }
+    let saved = '';
+    try { saved = localStorage.getItem(App.GEMINI_MODEL_STORE) || ''; } catch (e) {}
+    const list = App.cachedModels();
+    if (saved && list.length && list.indexOf(saved) < 0) {
+      // the id he had stored is not offered by his key any more: drop it
+      try { localStorage.removeItem(App.GEMINI_MODEL_STORE); } catch (e) {}
+      saved = '';
+    }
+    // a pick he made from the current list wins; an old generation (2.5 etc.) never does
+    if (saved && App.GEMINI_PREF.indexOf(saved) > -1) return saved;
+    if (App._modelPicked && list.indexOf(App._modelPicked) > -1) return App._modelPicked;
+    if (list.length) return list[0];
+    return saved && App.isTextModel(saved) ? saved : '';
   };
   App.setGeminiModel = function (m) {
     const want = String(m || '').trim();
-    const safe = App.isTextModel(want) ? want : App.DEFAULT_GEMINI_MODEL;
-    try { localStorage.setItem(App.GEMINI_MODEL_STORE, safe); } catch (e) {}
+    const safe = App.isTextModel(want) ? want : (App.cachedModels()[0] || '');
+    App._modelPicked = safe;
+    try {
+      if (safe) localStorage.setItem(App.GEMINI_MODEL_STORE, safe);
+      else localStorage.removeItem(App.GEMINI_MODEL_STORE);
+    } catch (e) {}
+  };
+  App.dropModel = function (id) {
+    const bad = String(id || '').trim();
+    if (!bad) return;
+    const list = App.cachedModels().filter((x) => x !== bad);
+    try { localStorage.setItem(App.GEMINI_MODELS_STORE, JSON.stringify(list)); } catch (e) {}
+    try { if ((localStorage.getItem(App.GEMINI_MODEL_STORE) || '') === bad) localStorage.removeItem(App.GEMINI_MODEL_STORE); } catch (e) {}
   };
   App.maskKey = function (k) { return k ? '\u202A••••' + String(k).slice(-4) + '\u202C' : ''; };
 
@@ -537,7 +572,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09q';
+  App.BUILD = '2026-12-09r';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -558,7 +593,7 @@
 
   App.GEMINI_MODELS_STORE = 'as_studio_hq_gemini_models';
   App.cachedModels = function () {
-    try { return (JSON.parse(localStorage.getItem(App.GEMINI_MODELS_STORE) || '[]') || []).filter(App.isTextModel); } catch (e) { return []; }
+    try { return App.rankModels(JSON.parse(localStorage.getItem(App.GEMINI_MODELS_STORE) || '[]') || []); } catch (e) { return []; }
   };
   App.listGeminiModels = async function () {
     const key = App.geminiKey();
@@ -570,19 +605,22 @@
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data, 'GET models (قائمة الموديلات)')); e.code = 'api'; e.status = res.status; e.call = 'list'; throw e; }
-    const list = ((data && data.models) || [])
-      .filter((m) => (m.supportedGenerationMethods || []).indexOf('generateContent') > -1)
-      .map((m) => String(m.name || m.baseModelId || '').replace(/^\/?models\//, '').trim())
-      .filter(Boolean)
-      .filter(App.isTextModel);
+    const list = App.rankModels(((data && data.models) || [])
+      .map((m) => ({
+        id: String(m.name || m.baseModelId || '').replace(/^\/?models\//, '').trim(),
+        methods: m.supportedGenerationMethods || [],
+        outs: m.outputModalities || m.output_modalities || null
+      }))
+      .filter((r) => r.id)
+      .filter((r) => r.methods.indexOf('generateContent') > -1)
+      .filter((r) => !r.outs || r.outs.map((x) => String(x).toUpperCase()).indexOf('TEXT') > -1)
+      .map((r) => r.id));
     try { localStorage.setItem(App.GEMINI_MODELS_STORE, JSON.stringify(list)); } catch (e) {}
     return list;
   };
   App.pickGeminiModel = function (list) {
-    const safe = (list || []).filter(App.isTextModel);
-    const pref = App.GEMINI_PREF.filter(App.isTextModel);
-    for (const m of pref) if (safe.indexOf(m) > -1) return m;
-    return safe[0] || pref[0];
+    const ranked = App.rankModels(list || App.cachedModels());
+    return ranked[0] || '';
   };
 
   function imgParts(text, image) {
@@ -641,7 +679,15 @@
     const say = (opts && opts.onStatus) || function () {};
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const asked = (opts && opts.model) || '';
-    const first = App.isTextModel(asked) ? String(asked).trim() : App.geminiModel();
+    let discovered = App.cachedModels();
+    if (!discovered.length) { try { discovered = await App.listGeminiModels(); } catch (e) { discovered = []; } }
+    let first = App.isTextModel(asked) ? String(asked).trim() : App.geminiModel();
+    if (first && discovered.length && discovered.indexOf(first) < 0) first = '';
+    if (!first) first = discovered[0] || '';
+    if (!first) {
+      const e0 = new Error('مفيش موديل متاح: جبت قايمة الموديلات من جوجل بالمفتاح اللي في الإعدادات ومفيش فيها موديل flash نصي. اضغط «اختبر الاتصال» في الإعدادات ← جيمناي.');
+      e0.code = 'api'; e0.status = 0; throw e0;
+    }
     App.geminiUsed = first;
     App.geminiSwitched = '';
     const busy = (e) => (e.code === 'api' && e.status === 503) || e.code === 'network' || e.code === 'timeout';
@@ -668,15 +714,14 @@
     if (quota(firstErr)) say(App.geminiQuotaMsg(first) + ' بجرّب موديل فلاش تاني مرة واحدة…');
     else if (wrongKind(firstErr)) say('الموديل ' + first + ' مش بيرد نص — بجرّب موديل تاني…');
     else say('بجرّب موديل تاني…');
-    // chain is the free-tier flash list only, narrowed to what his key actually offers
-    let list = App.cachedModels();
-    if (missing(firstErr)) {   // a 404 means the id is gone: ask the key what it has now
-      try { list = await App.listGeminiModels(); } catch (e2) { list = list || []; }
+    // the chain is whatever his key actually offers, minus the one that just failed
+    if (missing(firstErr)) {
+      App.dropModel(first);
+      try { discovered = await App.listGeminiModels(); } catch (e2) { discovered = discovered || []; }
     }
-    let chain = App.GEMINI_PREF.filter(App.isTextModel);
-    const onKey = chain.filter((m) => (list || []).indexOf(m) > -1);
-    if (onKey.length) chain = onKey;
-    const order = chain.filter((m) => m !== first);
+    const dead = {};
+    dead[first] = 1;
+    const order = (discovered || []).filter((m) => !dead[m]);
     const maxFallbacks = quota(firstErr) ? 1 : 2;   // a quota error gets one fallback, never four attempts
     let lastErr = firstErr, lastModel = first, tried = 0;
     for (const m of order) {
@@ -691,15 +736,16 @@
         return out;
       } catch (e) {
         lastErr = e; lastModel = m;
+        if (missing(e)) { App.dropModel(m); dead[m] = 1; continue; }
         if (quota(e)) break;
-        if (!(missing(e) || wrongKind(e) || busy(e))) throw e;
+        if (!(wrongKind(e) || busy(e))) throw e;
       }
     }
     if (quota(lastErr)) {
       const e5 = new Error(App.geminiQuotaMsg(lastModel, first));
       e5.code = 'api'; e5.status = 429; throw e5;
     }
-    const fin = new Error('جوجل مش رد على موديلات الفلاش (' + lastModel + '). استنى دقيقة وجرّب تاني. آخر خطأ: ' + App.errText(lastErr));
+    const fin = new Error('مفيش موديل شغال على مفتاحك (آخر واحد جربته: ' + lastModel + ') — والقايمة دي متجباة من جوجل دلوقتي. جرّب «اختبر الاتصال» تاني، ولو نفس الحكاية ابعتلي الرسالة دي. آخر خطأ: ' + App.errText(lastErr));
     fin.code = 'api'; fin.status = lastErr.status; throw fin;
   };
 })();
