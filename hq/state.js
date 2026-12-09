@@ -477,8 +477,9 @@
     App.save();
   };
 
-  /* ---------- Gemini: key lives in this browser only ---------- */
+  /* ---------- Gemini: key lives for this session only (memory + sessionStorage) ---------- */
   App.GEMINI_KEY_STORE = 'as_studio_hq_gemini_key';
+  App._gemKey = '';
   App.GEMINI_MODEL_STORE = 'as_studio_hq_gemini_model';
   App.DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
   App.isTextModel = function (m) {
@@ -489,13 +490,17 @@
   };
 
   App.geminiKey = function () {
-    try { return localStorage.getItem(App.GEMINI_KEY_STORE) || ''; } catch (e) { return ''; }
+    if (App._gemKey) return App._gemKey;
+    try { return sessionStorage.getItem(App.GEMINI_KEY_STORE) || ''; } catch (e) { return ''; }
   };
   App.setGeminiKey = function (k) {
+    App._gemKey = k ? String(k).trim() : '';
     try {
-      if (k) localStorage.setItem(App.GEMINI_KEY_STORE, String(k).trim());
-      else localStorage.removeItem(App.GEMINI_KEY_STORE);
+      if (App._gemKey) sessionStorage.setItem(App.GEMINI_KEY_STORE, App._gemKey);
+      else sessionStorage.removeItem(App.GEMINI_KEY_STORE);
     } catch (e) {}
+    // older builds kept the key in localStorage: make sure no copy survives there
+    try { localStorage.removeItem(App.GEMINI_KEY_STORE); } catch (e) {}
   };
   App.geminiModel = function () {
     try {
@@ -524,7 +529,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09o';
+  App.BUILD = '2026-12-09p';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -552,7 +557,7 @@
     if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e; }
     let res;
     try {
-      res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key));
+      res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
     } catch (err) { const e = new Error('network'); e.code = 'network'; e.detail = 'GET models ← ' + (err && err.name) + ': ' + (err && err.message); throw e; }
     let data = null;
     try { data = await res.json(); } catch (e) {}
@@ -583,8 +588,7 @@
   App.geminiRaw = async function (model, text, maxTokens, image) {
     const key = App.geminiKey();
     if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e; }
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
-      ':generateContent?key=' + encodeURIComponent(key);
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
     let res;
     const ctl = new AbortController();
     const tmo = setTimeout(() => ctl.abort(), 45000);
@@ -592,7 +596,7 @@
       res = await fetch(url, {
         method: 'POST',
         signal: ctl.signal,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: imgParts(text, image) }],
           generationConfig: { temperature: 0.7, maxOutputTokens: maxTokens || 1400 }
