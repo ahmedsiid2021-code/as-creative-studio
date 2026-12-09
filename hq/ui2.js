@@ -497,7 +497,7 @@
         '<button class="btn btn-primary" id="gemSave">حفظ</button>' +
         '<button class="btn" id="gemTest">اختبر الاتصال</button>' +
         (k ? '<button class="btn" id="gemDel">حذف المفتاح</button>' : '') + '</div>' +
-        '<div id="gemStatus" class="sub" style="margin-top:10px" aria-live="polite">' + (k ? 'مفتاح محفوظ: ' + esc(App.maskKey(k)) : 'مفيش مفتاح محفوظ.') + '</div></div>';
+        '<div id="gemStatus" class="sub" style="margin-top:10px" aria-live="polite">' + (k ? 'مفتاح محفوظ: ' + esc(App.maskKey(k)) : 'مفيش مفتاح محفوظ.') + '<br><small>نسخة الكود: ' + esc(App.BUILD) + '</small></div></div>';
       $('#gemSave').addEventListener('click', () => {
         const v = $('#gemKey').value.trim();
         if (v) App.setGeminiKey(v);
