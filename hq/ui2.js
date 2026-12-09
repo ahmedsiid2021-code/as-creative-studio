@@ -435,13 +435,13 @@
         '</div></div>' +
         '<div class="card"><h3>ما لا يفعله هذا الإصدار</h3><ul class="sub" style="margin:0;padding-inline-start:18px">' +
         '<li>لا يرسل رسائل واتساب أو بريد أو رسائل إنستغرام.</li><li>لا ينشر تصاميم أو منشورات.</li>' +
-        '<li>لا يعدّل أي بيانات خارج هذا المتصفح.</li><li>لا يوجد مساعد ذكاء اصطناعي متصل ينفّذ مهامًا.</li></ul></div>';
+        '<li>لا يعدّل أي بيانات خارج هذا المتصفح.</li><li>مفيش مهمة بتتنفّذ لوحدها: لازم تدوس «نفّذ»، وساعتها نص الطلب وصورة المنتج بيتبعتوا لجوجل.</li></ul></div>';
     }
 
     if (tab === 'data') {
       const bytes = new Blob([JSON.stringify(App.state)]).size;
       body.innerHTML = '<div class="card"><div class="notice warn" style="margin-bottom:12px"><strong>اقرأ هذا قبل أن تعتمد على التطبيق:</strong> هذه الصفحة <strong>عامة على الإنترنت</strong> — من لديه الرابط يرى التطبيق والكود، لكنه لا يرى بياناتك. وكل ما تكتبه محفوظ <strong>في متصفح هذا الجهاز فقط</strong>؛ فتح التطبيق من جهاز آخر أو مسح بيانات المتصفح يعني فقدان البيانات، إلا إذا صدّرت نسخة JSON واحتفظت بها. التصدير والاستيراد هما طريقك الوحيد لنقل البيانات.</div>' +
-        '<h3>بياناتك</h3><p class="sub">كل شيء محفوظ في هذا المتصفح فقط (localStorage). صدّر نسخة JSON لتملك بياناتك وتنقلها لأي جهاز.</p>' +
+        '<h3>بياناتك</h3><p class="sub">كل شيء محفوظ في هذا المتصفح فقط (localStorage) — ما عدا مفتاح جيمناي: بيتحفظ للجلسة دي بس (sessionStorage) وبيتشال لما تقفل التاب. ولما تشغّل مهمة، نص الطلب وصورة المنتج بيتبعتوا لجوجل. صدّر نسخة JSON لتملك بياناتك وتنقلها لأي جهاز.</p>' +
         '<div class="datastat">' +
         '<div class="stat"><b>' + App.state.people.length + '</b><span>أشخاص</span></div>' +
         '<div class="stat"><b>' + App.state.tasks.length + '</b><span>مهام</span></div>' +
@@ -490,9 +490,12 @@
       const k = App.geminiKey();
       body.innerHTML = '<div class="card"><h3>جيمناي (Google Gemini)</h3>' +
         '<p class="sub">بيخلّي الفريق ينفّذ المهام فعلًا: كل شخص بيشتغل بدوره ومسؤولياته، والنتيجة بتظهر مسودة جوه التطبيق.</p>' +
-        '<div class="notice warn" style="margin:10px 0"><strong>المفتاح محفوظ في متصفح الجهاز ده بس.</strong> مش بيترفع على GitHub ولا بيتكتب في أي ملف، ومش بيتسجّل، ومش بيظهر كامل تاني بعد الحفظ. الصفحة عامة، فلا تشارك المفتاح مع حد. مفيش أي إرسال لأي عميل: النتيجة مسودة جوه التطبيق بس. الطلبات بتروح مباشرة من متصفحك لجوجل.</div>' +
+        '<div class="notice warn" style="margin:10px 0"><strong>المفتاح للجلسة دي بس:</strong> بيتحفظ في ذاكرة الصفحة وفي sessionStorage، وأول ما تقفل التاب بيتشال. مش بيترفع على GitHub ولا بيتكتب في أي ملف ولا في كود الصفحة، وبيتبعت لجوجل في هيدر الطلب (x-goog-api-key) مش في الرابط.</div>' +
+        '<div class="notice warn" style="margin:10px 0"><strong>خد بالك من الدومين:</strong> صفحة /hq/ عايشة على نفس الدومين بتاع موقعك العام، فأي حاجة محفوظة في متصفح الصفحة دي — بما فيها نسخة الجلسة من المفتاح — أي سكربت على نفس الدومين يقدر يقراها. متحطش كود غريب على الدومين، ومتشاركش المفتاح مع حد.</div>' +
+        '<div class="notice warn" style="margin:10px 0"><strong>اللي بيتبعت لجوجل:</strong> لما تشغّل مهمة، نص الطلب وصورة المنتج (لو مرفوعة) بيتبعتوا لجوجل. مفيش أي إرسال لأي عميل ولا لأي حد تاني: النتيجة مسودة جوه التطبيق بس.</div>' +
         '<label class="lbl">مفتاح API</label>' +
-        '<input id="gemKey" type="password" autocomplete="off" spellcheck="false" placeholder="' + (k ? 'محفوظ: ' + esc(App.maskKey(k)) + ' (اكتب مفتاح جديد للتغيير)' : 'الصق المفتاح هنا') + '" style="direction:ltr">' +
+        '<input id="gemKey" type="password" autocomplete="off" spellcheck="false" value="' + esc(k) + '" placeholder="الصق المفتاح هنا" style="direction:ltr">' +
+        '<div class="sub" style="margin-top:4px">المفتاح بيفضل مكتوب هنا للجلسة دي بس، فمش هتحتاج تكتبه تاني إلا لو قفلت التاب.</div>' +
         '<label class="lbl" style="margin-top:10px">الموديل</label>' +
         (function () {
           const cur = App.geminiModel(); const list = App.cachedModels();
@@ -501,19 +504,19 @@
           return '<select id="gemModel" style="direction:ltr">' + all.map((m) => '<option value="' + esc(m) + '"' + (m === cur ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>';
         })() +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
-        '<button class="btn btn-primary" id="gemSave">حفظ</button>' +
+        '<button class="btn btn-primary" id="gemSave">حفظ للجلسة</button>' +
         '<button class="btn" id="gemTest">اختبر الاتصال</button>' +
         (k ? '<button class="btn" id="gemDel">حذف المفتاح</button>' : '') + '</div>' +
-        '<div id="gemStatus" class="sub" style="margin-top:10px" aria-live="polite">' + (k ? 'مفتاح محفوظ: ' + esc(App.maskKey(k)) : 'مفيش مفتاح محفوظ.') + '<br><small>نسخة الكود: ' + esc(App.BUILD) + '</small></div></div>';
+        '<div id="gemStatus" class="sub" style="margin-top:10px" aria-live="polite">' + (k ? 'مفتاح الجلسة: ' + esc(App.maskKey(k)) + ' — بيتشال لما تقفل التاب.' : 'مفيش مفتاح في الجلسة دي.') + '<br><small>نسخة الكود: ' + esc(App.BUILD) + '</small></div></div>';
       $('#gemSave').addEventListener('click', () => {
         const v = $('#gemKey').value.trim();
         if (v) App.setGeminiKey(v);
         App.setGeminiModel($('#gemModel').value.trim());
-        App.toast('اتحفظت إعدادات جيمناي');
+        App.toast('اتحفظ للجلسة — هيتشال لما تقفل التاب');
         App.renderSettings();
       });
       const del = $('#gemDel');
-      if (del) del.addEventListener('click', () => { App.setGeminiKey(''); App.toast('اتحذف المفتاح'); App.renderSettings(); });
+      if (del) del.addEventListener('click', () => { App.setGeminiKey(''); App.toast('اتحذف المفتاح من الجلسة'); App.renderSettings(); });
       $('#gemTest').addEventListener('click', async () => {
         const st = $('#gemStatus');
         const v = $('#gemKey').value.trim();
