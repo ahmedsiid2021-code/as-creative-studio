@@ -104,6 +104,126 @@
     $$('[data-open-task]', drawer).forEach((b) => b.addEventListener('click', () => { close(); App.openTaskModal(b.getAttribute('data-open-task')); }));
   };
 
+  /* ---------- delivery thread: «ناقش» and «حوّل» on every delivery card ---------- */
+  App.dhBusy = App.dhBusy || {};
+
+  App.deliveryPair = function (taskId, hId) {
+    const t = App.task(taskId);
+    const h = t ? (t.handovers || []).filter((x) => x.id === hId)[0] : null;
+    return { t: t, h: h };
+  };
+
+  App.openDeliveryThread = function (taskId, hId) {
+    const pr = App.deliveryPair(taskId, hId);
+    if (!pr.t || !pr.h) { App.toast('التسليم ده مش موجود'); return; }
+    const t = pr.t, h = pr.h;
+    const person = App.person(h.fromPersonId) || { name: 'الموظف', role: '' };
+    h.thread = h.thread || [];
+    const busy = !!App.dhBusy[h.id];
+    const rows = h.thread.map((m) => {
+      const mine = m.who === 'owner';
+      return '<div class="dh-msg ' + (mine ? 'me' : 'them') + '">' +
+        '<b>' + esc(mine ? 'أنت' : person.name) + '</b>' +
+        (m.text ? '<p>' + esc(m.text).replace(/\n/g, '<br>') + '</p>' : '') +
+        (!mine && m.ok === false ? '<p class="dh-err">' + esc(m.error || 'فشل الطلب') + (m.model ? ' — الموديل: ' + esc(m.model) : '') + '</p>' : '') +
+        (!mine && m.ok && m.model ? '<small>الموديل: ' + esc(m.model) + '</small>' : '') +
+        '</div>';
+    }).join('');
+    const html =
+      '<div class="modal-head"><h3>نقاش التسليم — ' + esc(person.name) + '</h3><button class="close-x" data-close aria-label="إغلاق">×</button></div>' +
+      '<div class="modal-body">' +
+      '<p class="sub">التسليم: ' + esc(String(h.delivered || '').slice(0, 180)) + (String(h.delivered || '').length > 180 ? '…' : '') + '</p>' +
+      '<div class="dh-list">' + (rows || '<p class="sub">لسه مفيش كلام. اسأله عن أي حاجة في التسليم.</p>') + '</div>' +
+      (busy ? '<p class="sub dh-wait">بيكتب…</p>' : '') +
+      '<div class="field"><label for="dhText">رسالتك لـ' + esc(person.name) + '</label><textarea id="dhText" style="min-height:70px" placeholder="مثال: المقاس ده مناسب للستوري؟ ولو محتاج نسخة مربعة إيه رأيك؟"></textarea></div>' +
+      '<p class="sub">كل رسالة = طلب واحد لجيمناي.</p>' +
+      '</div>' +
+      '<div class="modal-foot"><button class="btn btn-primary" id="dhSend"' + (busy ? ' disabled' : '') + '>ابعت</button><span class="spacer"></span><button class="btn btn-ghost" data-close>إغلاق</button></div>';
+    App.openModal(html, (root) => {
+      const btn = $('#dhSend', root);
+      if (btn) btn.addEventListener('click', () => App.sendDeliveryMessage(taskId, h.id));
+      const ta = $('#dhText', root);
+      if (ta) {
+        ta.focus();
+        ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) App.sendDeliveryMessage(taskId, h.id); });
+      }
+      const list = $('.dh-list', root);
+      if (list) list.scrollTop = list.scrollHeight;
+    });
+  };
+
+  App.sendDeliveryMessage = async function (taskId, hId) {
+    const pr = App.deliveryPair(taskId, hId);
+    if (!pr.t || !pr.h) return;
+    const t = pr.t, h = pr.h;
+    const ta = document.getElementById('dhText');
+    const text = ta ? String(ta.value || '').trim() : '';
+    if (!text) { App.toast('اكتب رسالتك الأول'); return; }
+    if (App.dhBusy[h.id]) return;
+    if (!App.geminiKey()) { App.toast('حط مفتاح جيمناي في الإعدادات ← جيمناي الأول'); App.settingsTab = 'gemini'; App.goto('settings'); return; }
+    h.thread = h.thread || [];
+    h.thread.push({ who: 'owner', text: text.slice(0, 2000), at: new Date().toISOString() });
+    App.dhBusy[h.id] = true;
+    App.save();
+    App.openDeliveryThread(taskId, h.id);
+    try {
+      const person = App.person(h.fromPersonId) || { name: 'الموظف', role: '' };
+      const reply = await App.geminiCall(App.deliveryThreadPrompt(person, t, h, h.thread), { maxTokens: 520 });
+      h.thread.push({ who: 'person', text: String(reply || '').slice(0, 2500), ok: true, model: App.geminiUsed || '', at: new Date().toISOString() });
+    } catch (e) {
+      h.thread.push({ who: 'person', text: '', ok: false, error: App.gemErrMsg(e), model: App.geminiFailedModel || App.geminiUsed || '', at: new Date().toISOString() });
+    } finally {
+      App.dhBusy[h.id] = false;
+      App.save();
+      App.openDeliveryThread(taskId, h.id);
+    }
+  };
+
+  App.openForwardDelivery = function (taskId, hId) {
+    const pr = App.deliveryPair(taskId, hId);
+    if (!pr.t || !pr.h) { App.toast('التسليم ده مش موجود'); return; }
+    const t = pr.t, h = pr.h;
+    const others = App.workPeople().filter((p) => p.id !== h.fromPersonId);
+    if (!others.length) { App.toast('مفيش موظف تاني تحوّل له'); return; }
+    const html =
+      '<div class="modal-head"><h3>تحويل التسليم</h3><button class="close-x" data-close aria-label="إغلاق">×</button></div>' +
+      '<div class="modal-body">' +
+      '<p class="sub">التسليم الأصلي بيفضل زي ما هو. التحويل بيعمل مهمة جديدة للموظف اللي تختاره، والتسليم القديم يمشي معاها كمدخل.</p>' +
+      '<div class="field"><label for="fwTo">حوّل إلى</label><select id="fwTo">' + others.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + ' — ' + esc(App.deptName(p.deptId)) + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label for="fwNote">ملاحظة (اختياري)</label><input id="fwNote" type="text" placeholder="مثال: كمّل على نفس الاتجاه بس بمقاس مربع"></div>' +
+      '<p class="sub">من: ' + esc(App.personName(h.fromPersonId)) + ' · التسليم: ' + esc(String(h.delivered || '').slice(0, 140)) + '</p>' +
+      '</div>' +
+      '<div class="modal-foot"><button class="btn btn-primary" id="fwSend">حوّل واعمل مهمة</button><span class="spacer"></span><button class="btn btn-ghost" data-close>إلغاء</button></div>';
+    App.openModal(html, (root) => {
+      const btn = $('#fwSend', root);
+      if (btn) btn.addEventListener('click', () => {
+        const pid = $('#fwTo', root).value;
+        const note = String($('#fwNote', root).value || '').trim();
+        const person = App.person(pid);
+        if (!person) { App.toast('اختار موظف'); return; }
+        const fromName = App.personName(h.fromPersonId);
+        const nt = App.addTask({
+          title: 'متابعة: ' + t.title,
+          project: t.project,
+          ownerId: pid,
+          deptId: person.deptId,
+          due: App.isoISO ? App.isoISO(3) : App.isoOffset(3),
+          status: 'new',
+          output: t.output,
+          notes: 'مُحوّل من تسليم ' + fromName + ' في مهمة "' + t.title + '".\n\nالتسليم السابق:\n' + String(h.delivered || '') + (note ? '\n\nملاحظة التحويل: ' + note : '')
+        });
+        t.forwards = t.forwards || [];
+        t.forwards.push({ handoverId: h.id, fromPersonId: h.fromPersonId, toPersonId: pid, note: note, newTaskId: nt.id, at: new Date().toISOString() });
+        App.log('delivery-forward', 'حوّلت تسليم "' + t.title + '" من ' + fromName + ' إلى ' + App.personName(pid), pid);
+        App.save();
+        App.closeModal();
+        App.renderAll();
+        App.toast('اتعملت مهمة جديدة لـ' + person.name);
+        App.openTaskModal(t.id);
+      });
+    });
+  };
+
   /* ---------- task modal ---------- */
   App.openTaskModal = function (taskId, defaults) {
     defaults = defaults || {};
@@ -126,7 +246,11 @@
       '<p>ما تم تسليمه: ' + esc(h.delivered || '—') + '</p>' +
       '<p>المسؤول عن الخطوة التالية: ' + esc(App.personName(h.nextOwnerId)) + '</p>' +
       (h.model ? '<p>الموديل اللي نفّذ: ' + esc(h.model) + '</p>' : '') +
-      (h.note ? '<p>ملاحظة: ' + esc(h.note) + '</p>' : '') + '</div>').join('');
+      (h.note ? '<p>ملاحظة: ' + esc(h.note) + '</p>' : '') +
+      '<div class="h-acts"><button class="btn btn-sm" data-dh-ask="' + esc(h.id) + '">ناقش</button>' +
+      '<button class="btn btn-sm" data-dh-fwd="' + esc(h.id) + '">حوّل</button></div>' +
+      ((d.forwards || []).filter((f) => f.handoverId === h.id).map((f) => '<p class="h-fwd">↪ اتحوّل إلى ' + esc(App.personName(f.toPersonId)) + ' (مهمة جديدة)</p>').join('')) +
+      '</div>').join('');
 
     const html =
       '<div class="modal-head"><h3>' + (isNew ? 'مهمة جديدة' : 'تفاصيل المهمة') + '</h3>' +
@@ -169,6 +293,8 @@
       '</div>';
 
     App.openModal(html, (root) => {
+      $$('[data-dh-ask]', root).forEach((b) => b.addEventListener('click', () => App.openDeliveryThread(d.id, b.getAttribute('data-dh-ask'))));
+      $$('[data-dh-fwd]', root).forEach((b) => b.addEventListener('click', () => App.openForwardDelivery(d.id, b.getAttribute('data-dh-fwd'))));
       const ownerSel = $('#tOwner', root);
       ownerSel.addEventListener('change', () => {
         const p = App.person(ownerSel.value);
