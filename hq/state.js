@@ -513,7 +513,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09c';
+  App.BUILD = '2026-12-09d';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -542,7 +542,7 @@
     let res;
     try {
       res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key));
-    } catch (err) { const e = new Error('network'); e.code = 'network'; throw e; }
+    } catch (err) { const e = new Error('network'); e.code = 'network'; e.detail = 'GET models ← ' + (err && err.name) + ': ' + (err && err.message); throw e; }
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data, 'GET models (قائمة الموديلات)')); e.code = 'api'; e.status = res.status; e.call = 'list'; throw e; }
@@ -579,8 +579,11 @@
       });
     } catch (err) {
       clearTimeout(tmo);
-      const e = new Error(err && err.name === 'AbortError' ? 'جيمناي ما ردّش خلال ٤٥ ثانية (انتهت المهلة). جرّب تاني.' : 'network');
-      e.code = err && err.name === 'AbortError' ? 'timeout' : 'network'; throw e;
+      const ab = err && err.name === 'AbortError';
+      const e = new Error(ab ? 'جيمناي ما ردّش خلال ٤٥ ثانية (انتهت المهلة). جرّب تاني.' : 'network');
+      e.code = ab ? 'timeout' : 'network';
+      e.detail = 'generateContent للموديل ' + model + ' ← ' + (err && err.name) + ': ' + (err && err.message);
+      throw e;
     }
     clearTimeout(tmo);
     let data = null;
@@ -596,6 +599,10 @@
   /* Calls the saved model. 503/429: retries the same model twice (2s, 5s) and says so,
      then falls back to the next model from the key's list (404 also falls back).
      Records which model finally answered. Every request has a 45s timeout, so nothing hangs. */
+  App.errText = function (e) {
+    if (e.code === 'network') return 'المتصفح مش قادر يوصل لجيمناي (الشبكة، أو جوجل قفل الاتصال وهو مشغول، أو مانع إعلانات).' + (e.detail ? ' [' + e.detail + ']' : '');
+    return e.message;
+  };
   App.geminiCall = async function (text, opts) {
     const maxTokens = opts && opts.maxTokens;
     const say = (opts && opts.onStatus) || function () {};
@@ -603,7 +610,7 @@
     const first = (opts && opts.model) || App.geminiModel();
     App.geminiUsed = first;
     App.geminiSwitched = '';
-    const busy = (e) => e.code === 'api' && (e.status === 503 || e.status === 429);
+    const busy = (e) => (e.code === 'api' && (e.status === 503 || e.status === 429)) || e.code === 'network' || e.code === 'timeout';
     const attempt = async (model, retries) => {
       const waits = [2000, 5000];
       for (let i = 0; ; i++) {
@@ -617,18 +624,18 @@
     let firstErr;
     try { return await attempt(first, 2); }
     catch (err) {
-      if (!(err.code === 'api' && (err.status === 404 || busy(err)))) throw err;
+      if (!((err.code === 'api' && err.status === 404) || busy(err))) throw err;
       firstErr = err;
     }
     say('بجرّب موديل تاني من قايمتك…');
     let list = App.cachedModels();
     if (!list.length || firstErr.status === 404) {
       try { list = await App.listGeminiModels(); } catch (e2) {
-        const e3 = new Error(firstErr.message + ' — وبعدها فشل جلب قائمة الموديلات: ' + e2.message); e3.code = 'api'; e3.status = firstErr.status; throw e3;
+        const e3 = new Error(App.errText(firstErr) + ' — وبعدها فشل جلب قائمة الموديلات: ' + App.errText(e2)); e3.code = 'api'; e3.status = firstErr.status; throw e3;
       }
     }
     const order = [App.pickGeminiModel(list)].concat(list).filter((m, i, arr) => m && m !== first && arr.indexOf(m) === i).slice(0, 3);
-    if (!order.length) { const e4 = new Error(firstErr.message + ' — ومفيش موديل تاني متاح في قايمة مفتاحك.'); e4.code = 'api'; e4.status = firstErr.status; throw e4; }
+    if (!order.length) { const e4 = new Error(App.errText(firstErr) + ' — ومفيش موديل تاني متاح في قايمة مفتاحك.'); e4.code = 'api'; e4.status = firstErr.status; throw e4; }
     let lastErr = firstErr;
     for (const m of order) {
       say('بجرّب ' + m + '…');
@@ -640,10 +647,10 @@
         return out;
       } catch (e) {
         lastErr = e;
-        if (!(e.code === 'api' && (e.status === 404 || busy(e)))) throw e;
+        if (!((e.code === 'api' && e.status === 404) || busy(e))) throw e;
       }
     }
-    const fin = new Error('جوجل مشغول دلوقتي وجرّبت ' + (order.length + 1) + ' موديلات من غير نتيجة. استنى دقيقة وجرّب تاني. آخر خطأ: ' + lastErr.message);
+    const fin = new Error('جوجل مشغول دلوقتي وجرّبت ' + (order.length + 1) + ' موديلات من غير نتيجة. استنى دقيقة وجرّب تاني. آخر خطأ: ' + App.errText(lastErr));
     fin.code = 'api'; fin.status = lastErr.status; throw fin;
   };
 })();
