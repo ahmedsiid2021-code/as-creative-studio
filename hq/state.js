@@ -82,7 +82,8 @@
       { id: 'd-ads', name: 'الإعلانات المدفوعة', color: '#b3352f', note: 'الحملات والاستهداف والميزانية' },
       { id: 'd-ops', name: 'العمليات', color: '#12695a', note: 'سير العمل والتسليمات' },
       { id: 'd-hr', name: 'الموارد البشرية', color: '#2f7d9b', note: 'المتدربون والاتفاقيات' },
-      { id: 'd-fin', name: 'المالية', color: '#8a6d3b', note: 'المصروفات والأسعار' }
+      { id: 'd-fin', name: 'المالية', color: '#8a6d3b', note: 'المصروفات والأسعار' },
+      { id: 'd-svc', name: 'طاقم الخدمات', color: '#6b7f76', note: 'المطبخ والنظافة وغرفة الخدمات' }
     ];
 
     const people = [
@@ -93,7 +94,9 @@
       { name: 'كريم', role: 'أخصائي الإعلانات المدفوعة', deptId: 'd-ads', color: '#b3352f', resp: ['إعداد الحملات والاستهداف', 'متابعة الميزانية والنتائج', 'تقارير الأداء الأسبوعية'] },
       { name: 'ندى', role: 'مديرة تنفيذ العمليات', deptId: 'd-ops', color: '#12695a', resp: ['متابعة مواعيد التسليم', 'توثيق سير العمل', 'إزالة العوائق بين الأقسام'] },
       { name: 'ليلى', role: 'مسؤولة الموارد البشرية', deptId: 'd-hr', color: '#2f7d9b', resp: ['استقطاب المتدربين', 'مراجعة الاتفاقيات', 'متابعة التزام الفريق'] },
-      { name: 'زياد', role: 'مساعد الإدارة المالية', deptId: 'd-fin', color: '#8a6d3b', resp: ['تسجيل المصروفات والإيرادات', 'تسعير الخدمات', 'متابعة المستحقات'] }
+      { name: 'زياد', role: 'مساعد الإدارة المالية', deptId: 'd-fin', color: '#8a6d3b', resp: ['تسجيل المصروفات والإيرادات', 'تسعير الخدمات', 'متابعة المستحقات'] },
+      { name: 'مسؤول القهوة', role: 'مسؤول القهوة والشاي', deptId: 'd-svc', color: '#6b7f76', staff: true, resp: ['تجهيز القهوة والشاي', 'تنظيم المطبخ والأكواب', 'توصيل الطلبات للمكاتب'] },
+      { name: 'عامل النظافة', role: 'عامل نظافة', deptId: 'd-svc', color: '#7d8a83', staff: true, resp: ['نظافة الأرضية', 'تفريغ السلات', 'ترتيب غرفة الخدمات'] }
     ].map((p, i) => ({
       id: 'p-' + (i + 1),
       name: p.name,
@@ -101,6 +104,7 @@
       deptId: p.deptId,
       type: 'character',
       availability: 'متاح',
+      staff: !!p.staff,
       responsibilities: p.resp,
       color: p.color,
       sample: true,
@@ -169,6 +173,7 @@
       people: people,
       tasks: tasks,
       leads: leads,
+      discussions: [],
       log: [
         { id: App.uid('log'), at: new Date().toISOString(), actor: 'owner', kind: 'seed', text: 'تم إنشاء مساحة العمل ببيانات تجريبية' }
       ]
@@ -223,7 +228,14 @@
       App.state.people = App.state.people || [];
       App.state.tasks = App.state.tasks || [];
       App.state.leads = App.state.leads || [];
+      App.state.discussions = App.state.discussions || [];
       App.state.log = App.state.log || [];
+      // a discussion left running by a closed tab: close it and put people back
+      (App.state.discussions || []).forEach((d) => {
+        if (d.status !== 'running') return;
+        d.status = 'stopped';
+        (d.meeting || []).forEach((m) => { const p = App.person(m.personId); if (p) p.availability = m.prev || 'متاح'; });
+      });
       App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office' }, App.state.settings || {});
       App.fresh = false;
     } else {
@@ -245,6 +257,8 @@
   App.statusColor = (id) => (App.STATUSES.find((s) => s.id === id) || {}).color || '#8b948f';
   App.tasksOfPerson = (pid) => App.state.tasks.filter((t) => t.ownerId === pid && t.status !== 'done');
   App.peopleOfDept = (did) => App.state.people.filter((p) => p.deptId === did);
+  // the eight who sit at desks and take part in work; service staff are kept out of it
+  App.workPeople = () => (App.state.people || []).filter((p) => !p.staff);
 
   App.personLastUpdate = function (pid) {
     const logs = App.state.log.filter((l) => l.refId === pid);
@@ -472,10 +486,48 @@
     App.state = data;
     App.state.departments = data.departments || [];
     App.state.leads = data.leads || [];
+    App.state.discussions = data.discussions || [];
     App.state.log = data.log || [];
     App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office' }, data.settings || {});
     App.log('import', 'استوردت مساحة عمل من ملف JSON');
     App.save();
+  };
+
+  /* ---------- discussions: one topic, the whole team answers, ندى summarises ---------- */
+  App.opsPerson = function () {
+    const list = App.state.people || [];
+    return list.find((p) => /ندى/.test(p.name || '')) || list.find((p) => /عمليات/.test(p.role || '')) || list[0] || null;
+  };
+  App.discussPrompt = function (person, topic) {
+    const resp = ((person && person.responsibilities) || []).join('، ');
+    return [
+      'أنت ' + (person ? person.name : 'عضو فريق') + ' — ' + (person ? (person.role || 'مسؤول') : 'مسؤول') + ' في A.S. Creative Studio (استوديو تصميم بالذكاء الاصطناعي في مصر).',
+      resp ? 'مسؤولياتك: ' + resp + '.' : '',
+      (person && person.standing) ? 'تعليمات ثابتة من صاحب الاستوديو: ' + person.standing : '',
+      'المؤسس بيعرض على الفريق الموضوع ده: "' + topic + '".',
+      'ردّ من زاويتك إنت بس، بالمصري، وقصير جدًا (٤ أسطر كحد أقصى) بالشكل ده بالحرف:',
+      'رأيي: سطر واحد.',
+      'الخطر من ناحيتي: سطر واحد.',
+      'اعتراضي: اكتب «مفيش اعتراض» أو اعتراض واضح في سطر واحد.',
+      'مفيش مقدمات، ومفيش كلام عام، ومتتكلمش عن أقسام تانية.'
+    ].filter(Boolean).join('\n');
+  };
+  App.discussSummaryPrompt = function (people, replies, topic) {
+    const lines = (replies || []).map((r) => {
+      const p = App.person(r.personId) || {};
+      if (!r.ok) return '• ' + (p.name || '؟') + ' (' + (p.role || '') + '): الرد فشل (' + String(r.error || '').slice(0, 80) + ')';
+      return '• ' + (p.name || '؟') + ' (' + (p.role || '') + '): ' + String(r.text || '').replace(/\n+/g, ' ');
+    }).join('\n');
+    return [
+      'أنت ' + ((App.opsPerson() || {}).name || 'ندى') + ' — مديرة تنفيذ العمليات في A.S. Creative Studio، ومسؤولة تجميع رأي الفريق.',
+      'الموضوع اللي المؤسس عرضه: "' + topic + '".',
+      'ردود الفريق:',
+      lines,
+      'اكتب بالمصري وبإيجاز بالشكل ده بالحرف:',
+      'الملخص: ٣ أسطر كحد أقصى.',
+      'الاعتراضات: قايمة نقطية بكل اعتراض واضح ومين قاله، أو «مفيش اعتراضات».',
+      'توصيتي: ٢ سطر كحد أقصى — نعمل إيه بالتحديد.'
+    ].filter(Boolean).join('\n');
   };
 
   /* ---------- Gemini: key lives for this session only (memory + sessionStorage) ---------- */
@@ -573,7 +625,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09s';
+  App.BUILD = '2026-12-09u';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -597,6 +649,11 @@
     try { return App.rankModels(JSON.parse(localStorage.getItem(App.GEMINI_MODELS_STORE) || '[]') || []); } catch (e) { return []; }
   };
   App.listGeminiModels = async function () {
+    if (App._geminiListPromise) return App._geminiListPromise;   // one request even when eight callers start together
+    App._geminiListPromise = App._fetchModels().finally(() => { App._geminiListPromise = null; });
+    return App._geminiListPromise;
+  };
+  App._fetchModels = async function () {
     const key = App.geminiKey();
     if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e; }
     let res;
@@ -743,9 +800,11 @@
       }
     }
     if (quota(lastErr)) {
+      App.geminiFailedModel = lastModel;
       const e5 = new Error(App.geminiQuotaMsg(lastModel, first));
       e5.code = 'api'; e5.status = 429; throw e5;
     }
+    App.geminiFailedModel = lastModel;
     const fin = new Error('مفيش موديل شغال على مفتاحك (آخر واحد جربته: ' + lastModel + ') — والقايمة دي متجباة من جوجل دلوقتي. جرّب «اختبر الاتصال» تاني، ولو نفس الحكاية ابعتلي الرسالة دي. آخر خطأ: ' + App.errText(lastErr));
     fin.code = 'api'; fin.status = lastErr.status; throw fin;
   };
