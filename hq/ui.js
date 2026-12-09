@@ -125,6 +125,8 @@
       (t.output ? '<div class="out">المخرج: ' + esc(t.output) + '</div>' : '') +
       '<a class="wa-run" href="' + esc(App.waLink(t)) + '" target="_blank" rel="noopener noreferrer"' +
       ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب برسالة جاهزة — لا يُرسل شيئًا تلقائيًا" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a>' +
+      '<button class="gem-run" data-gem-task="' + esc(t.id) + '" title="جيمناي ينفّذ المهمة ويوريك مسودة جوه التطبيق">✨ شغّلها بجيمناي</button>' +
+      '<div class="gem-panel" data-gem-panel="' + esc(t.id) + '" hidden></div>' +
       '<div class="col-move"><select class="move-sel" data-task-id="' + esc(t.id) + '" aria-label="نقل المهمة">' +
       App.STATUSES.map((s) => '<option value="' + s.id + '"' + (s.id === t.status ? ' selected' : '') + '>نقل إلى: ' + esc(s.label) + '</option>').join('') +
       '</select></div></article>';
@@ -133,7 +135,7 @@
   function bindBoard() {
     $$('#board .tcard').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('select') || e.target.closest('a')) return;
+        if (e.target.closest('select') || e.target.closest('a') || e.target.closest('button') || e.target.closest('.gem-panel')) return;
         App.openTaskModal(card.getAttribute('data-task'));
       });
       card.addEventListener('keydown', (e) => {
@@ -154,6 +156,9 @@
         const id = e.dataTransfer.getData('text/plain');
         if (id) { App.moveTask(id, col.getAttribute('data-status')); App.renderAll(); }
       });
+    });
+    $$('#board [data-gem-task]').forEach((b) => {
+      b.addEventListener('click', (e) => { e.stopPropagation(); App.runGeminiForTask(b.getAttribute('data-gem-task')); });
     });
     $$('#board .move-sel').forEach((sel) => {
       sel.addEventListener('change', () => {
@@ -256,5 +261,66 @@
         }
       });
     });
+  };
+
+  /* ---------- Gemini run on a task card ---------- */
+  const GEM_NOTE = 'مسودة جوه التطبيق بس — مفيش أي إرسال لأي عميل.';
+  function gemHead(ownerName) {
+    return '<div class="gem-head"><b>جيمناي · ' + esc(ownerName || 'بدون مسؤول') + '</b>' +
+      '<span class="gem-x" role="button" tabindex="0" aria-label="إغلاق">×</span></div>';
+  }
+  function gemClose(panel) { panel.hidden = true; panel.innerHTML = ''; }
+  App.gemErrMsg = function (err) {
+    if (err.code === 'no-key') return 'مفيش مفتاح جيمناي محفوظ. افتح الإعدادات ← جيمناي، حطّ المفتاح، وبعدها جرّب تاني.';
+    if (err.code === 'network') return 'المتصفح مش قادر يوصل لجيمناي (الشبكة أو مانع إعلانات بيمنع الاتصال). جرّب شبكة تانية أو اقفل المانع، وبعدها جرّب تاني.';
+    return err.message;
+  };
+
+  App.runGeminiForTask = async function (taskId) {
+    const t = App.task(taskId);
+    if (!t) return;
+    const panel = document.querySelector('[data-gem-panel="' + taskId + '"]');
+    if (!panel) return;
+    const owner = App.person(t.ownerId) || {};
+    panel.hidden = false;
+    panel.innerHTML = gemHead(owner.name) +
+      '<div class="gem-body gem-loading"><span class="gem-spin" aria-hidden="true"></span> جيمناي بيشتغل على المهمة…</div>' +
+      '<p class="gem-note">' + GEM_NOTE + '</p>';
+    panel.querySelector('.gem-x').addEventListener('click', () => gemClose(panel));
+    try {
+      const text = await App.geminiCall(App.geminiPrompt(owner, t), { maxTokens: 1400 });
+      panel.innerHTML = gemHead(owner.name) +
+        '<div class="gem-body">' + esc(text).replace(/\n/g, '<br>') + '</div>' +
+        '<div class="gem-actions"><button class="btn btn-primary btn-sm" data-gem-save="1">احفظ كتسليم</button>' +
+        '<button class="btn btn-sm" data-gem-close="1">إغلاق</button></div>' +
+        '<p class="gem-note">' + GEM_NOTE + ' «احفظ كتسليم» بيسجل النتيجة في سجل تسليم المهمة باسم ' + esc(owner.name || 'المسؤول') + ' ووقتها، وينقلها لـ«بانتظار المراجعة».</p>';
+      panel.querySelector('.gem-x').addEventListener('click', () => gemClose(panel));
+      panel.querySelector('[data-gem-close]').addEventListener('click', () => gemClose(panel));
+      panel.querySelector('[data-gem-save]').addEventListener('click', () => { App.saveGeminiAsDelivery(taskId, text); });
+    } catch (err) {
+      panel.innerHTML = gemHead(owner.name) +
+        '<div class="gem-body gem-err">' + esc(App.gemErrMsg(err)) + '</div>' +
+        '<div class="gem-actions"><button class="btn btn-sm" data-gem-settings="1">إعدادات جيمناي</button>' +
+        '<button class="btn btn-sm" data-gem-close="1">إغلاق</button></div>' +
+        '<p class="gem-note">' + GEM_NOTE + '</p>';
+      panel.querySelector('.gem-x').addEventListener('click', () => gemClose(panel));
+      panel.querySelector('[data-gem-close]').addEventListener('click', () => gemClose(panel));
+      panel.querySelector('[data-gem-settings]').addEventListener('click', () => { gemClose(panel); App.settingsTab = 'gemini'; App.goto('settings'); App.renderAll(); });
+    }
+  };
+
+  App.saveGeminiAsDelivery = function (taskId, text) {
+    const t = App.task(taskId);
+    if (!t) return;
+    const owner = App.person(t.ownerId) || {};
+    App.addHandover(taskId, {
+      fromPersonId: t.ownerId,
+      toPersonId: t.ownerId,
+      delivered: 'مسودة جيمناي (' + (owner.name || 'المسؤول') + '):\n' + String(text || '').slice(0, 4000),
+      note: 'من جيمناي — بانتظار المراجعة'
+    });
+    App.moveTask(taskId, 'review');
+    App.renderAll();
+    App.toast('اتحفظ كتسليم باسم ' + (owner.name || 'المسؤول') + '، والمهمة بقت بانتظار المراجعة');
   };
 })();
