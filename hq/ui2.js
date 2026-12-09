@@ -519,8 +519,8 @@
           if (!list.length) { st.textContent = '❌ المفتاح مقبول لكن مفيش موديلات بتدعم generateContent.'; return; }
           if (list.indexOf(App.geminiModel()) < 0) App.setGeminiModel(App.pickGeminiModel(list));
           st.textContent = 'اتلقى ' + list.length + ' موديل. بنجرّب ' + App.geminiModel() + '…';
-          await App.geminiCall('رد بكلمة واحدة: تمام', { maxTokens: 64 });
-          const msg = App.geminiSwitched ? ' الموديل القديم مكانش متاح فاتحوّل تلقائيًا (' + App.geminiSwitched + ').' : '';
+          await App.geminiCall('رد بكلمة واحدة: تمام', { maxTokens: 64, onStatus: (m) => { st.textContent = m; } });
+          const msg = App.geminiSwitched ? ' اتحوّل تلقائيًا (' + App.geminiSwitched + ') لأن الأول مكانش متاح أو مشغول.' : '';
           App.renderSettings();
           const st2 = $('#gemStatus');
           if (st2) st2.textContent = '✅ الاتصال شغال. الموديل المحفوظ: ' + App.geminiModel() + '.' + msg;
