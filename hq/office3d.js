@@ -20,6 +20,8 @@
   let labelsOn = true;
   let lowPower = false;
   const clock = { t: 0 };
+  let fxItems = [];
+  const workMarks = {};
 
   const COL = {
     floor: '#e6ddcb', floorLine: '#d7ccb6', wall: '#ded4c1', base: '#c3b9a5',
@@ -620,6 +622,28 @@
       g.position.y = Math.sin(clock.t * 1.1 + ph) * 0.012;
       g.rotation.y = Math.sin(clock.t * 0.6 + ph) * 0.06;
     });
+    for (let k = fxItems.length - 1; k >= 0; k--) {
+      const f = fxItems[k];
+      f.t += 0.016;
+      if (f.kind === 'pulse') {
+        const s2 = 1 + Math.sin(f.t * 3.4) * 0.12;
+        if (f.ring) { f.ring.scale.set(s2, s2, 1); f.ring.material.opacity = 0.45 + Math.abs(Math.sin(f.t * 3.4)) * 0.45; }
+        if (f.bub) f.bub.position.y = f.baseY + Math.sin(f.t * 2.2) * 0.07;
+      } else if (f.kind === 'fly') {
+        const p = Math.min(1, f.t / f.dur);
+        const e = p * p * (3 - 2 * p);
+        f.mesh.position.x = f.from.x + (f.to.x - f.from.x) * e;
+        f.mesh.position.z = f.from.z + (f.to.z - f.from.z) * e;
+        f.mesh.position.y = 1.45 + Math.sin(Math.PI * p) * 0.85;
+        f.mesh.rotation.y += 0.12;
+        f.mesh.rotation.z = Math.sin(p * Math.PI) * 0.5;
+        if (p >= 1) {
+          scene.remove(f.mesh);
+          fxItems.splice(k, 1);
+          if (f.cb) f.cb();
+        }
+      }
+    }
     renderer.render(scene, camera);
   }
 
@@ -716,6 +740,8 @@
       });
     }
     pickables = []; labelSprites = []; personGroups = []; boardMesh = null;
+    fxItems.length = 0;
+    Object.keys(workMarks).forEach((k2) => { delete workMarks[k2]; });
     buildScene();
     applyCamera();
     updateFrustum();
@@ -738,6 +764,65 @@
       boardMesh.material.map = drawBoardTexture();
       boardMesh.material.needsUpdate = true;
     }
+  };
+  function bubbleSprite(text) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 140;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 512, 140);
+    ctx.fillStyle = 'rgba(18,105,90,0.94)';
+    roundRect(ctx, 10, 8, 492, 92, 24); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(236, 99); ctx.lineTo(276, 99); ctx.lineTo(256, 130); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 44px ' + AR_FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(text || 'يشتغل…'), 256, 55);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex(c), transparent: true, depthWrite: false }));
+    sp.scale.set(2.7, 0.74, 1);
+    return sp;
+  }
+  O.setWorking = function (pid, on, label) {
+    if (!scene) return;
+    const g = personGroups.find((x) => x.userData.personId === pid);
+    const cur = workMarks[pid];
+    if (!on) {
+      if (cur) {
+        if (cur.ring) { scene.remove(cur.ring); cur.ring.geometry.dispose(); cur.ring.material.dispose(); }
+        if (cur.bub) { scene.remove(cur.bub); if (cur.bub.material.map) cur.bub.material.map.dispose(); cur.bub.material.dispose(); }
+        delete workMarks[pid];
+        for (let k = fxItems.length - 1; k >= 0; k--) if (fxItems[k].pid === pid) fxItems.splice(k, 1);
+      }
+      return;
+    }
+    if (!g) return;
+    if (cur && cur.bub) { scene.remove(cur.bub); if (cur.bub.material.map) cur.bub.material.map.dispose(); cur.bub.material.dispose(); }
+    const bub = bubbleSprite(label || 'يشتغل…');
+    bub.position.set(g.position.x, 2.45, g.position.z);
+    scene.add(bub);
+    if (!cur) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.9, 36), new THREE.MeshBasicMaterial({ color: 0x2fd0a6, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(g.position.x, 0.035, g.position.z);
+      scene.add(ring);
+      workMarks[pid] = { ring: ring, bub: bub };
+      fxItems.push({ kind: 'pulse', pid: pid, ring: ring, bub: bub, baseY: 2.45, t: 0 });
+    } else {
+      workMarks[pid].bub = bub;
+      fxItems.push({ kind: 'pulse', pid: pid, ring: workMarks[pid].ring, bub: bub, baseY: 2.45, t: 0 });
+    }
+  };
+  O.clearWorking = function () {
+    Object.keys(workMarks).forEach((pid) => O.setWorking(pid, false));
+  };
+  O.handoff = function (fromPid, toPid, cb) {
+    if (!scene) return;
+    const a = personGroups.find((x) => x.userData.personId === fromPid);
+    const b = personGroups.find((x) => x.userData.personId === toPid);
+    if (!a || !b) { if (cb) cb(); return; }
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshBasicMaterial({ color: 0xfffdf3, side: THREE.DoubleSide }));
+    paper.position.set(a.position.x, 1.45, a.position.z);
+    scene.add(paper);
+    fxItems.push({ kind: 'fly', mesh: paper, from: a.position.clone(), to: b.position.clone(), t: 0, dur: 1.1, cb: cb });
   };
   O.isReady = () => !!renderer;
   O.screenPos = function (pid) {
