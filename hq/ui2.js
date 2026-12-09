@@ -431,7 +431,8 @@
 
     if (tab === 'data') {
       const bytes = new Blob([JSON.stringify(App.state)]).size;
-      body.innerHTML = '<div class="card"><h3>بياناتك</h3><p class="sub">كل شيء محفوظ في هذا المتصفح فقط (localStorage). صدّر نسخة JSON لتملك بياناتك وتنقلها لأي جهاز.</p>' +
+      body.innerHTML = '<div class="card"><div class="notice warn" style="margin-bottom:12px"><strong>اقرأ هذا قبل أن تعتمد على التطبيق:</strong> هذه الصفحة <strong>عامة على الإنترنت</strong> — من لديه الرابط يرى التطبيق والكود، لكنه لا يرى بياناتك. وكل ما تكتبه محفوظ <strong>في متصفح هذا الجهاز فقط</strong>؛ فتح التطبيق من جهاز آخر أو مسح بيانات المتصفح يعني فقدان البيانات، إلا إذا صدّرت نسخة JSON واحتفظت بها. التصدير والاستيراد هما طريقك الوحيد لنقل البيانات.</div>' +
+        '<h3>بياناتك</h3><p class="sub">كل شيء محفوظ في هذا المتصفح فقط (localStorage). صدّر نسخة JSON لتملك بياناتك وتنقلها لأي جهاز.</p>' +
         '<div class="datastat">' +
         '<div class="stat"><b>' + App.state.people.length + '</b><span>أشخاص</span></div>' +
         '<div class="stat"><b>' + App.state.tasks.length + '</b><span>مهام</span></div>' +
@@ -493,6 +494,28 @@
         '</ul></div>';
     }
   };
+
+  /* ---------- privacy bar (always visible) ---------- */
+  function wirePrivBar() {
+    const ex = document.getElementById('privExport');
+    if (ex && !ex.__wired) {
+      ex.__wired = true;
+      ex.addEventListener('click', () => { App.exportFile(); App.toast('تم تنزيل نسخة JSON من بياناتك'); });
+      const inp = document.getElementById('privImport');
+      if (inp) inp.addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try { App.importJSON(String(r.result)); App.renderAll(); App.toast('تم استيراد مساحة العمل'); }
+          catch (err) { App.toast('فشل الاستيراد: ' + err.message); }
+        };
+        r.readAsText(f);
+      });
+    }
+  }
+  document.addEventListener('DOMContentLoaded', wirePrivBar);
+  if (document.readyState !== 'loading') setTimeout(wirePrivBar, 0);
 
   /* ---------- render all ---------- */
   App.renderAll = function () {
