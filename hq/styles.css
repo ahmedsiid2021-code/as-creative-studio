@@ -136,6 +136,17 @@ main{padding:18px;max-width:1560px;margin:0 auto}
   height:calc(100vh - var(--topbar-h) - 92px);min-height:420px;
 }
 #officeCanvas{display:block;width:100%;height:100%;touch-action:none}
+.stage-tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.o3d-tag{
+  position:absolute;top:0;left:0;display:flex;flex-direction:column;gap:1px;
+  max-width:134px;padding:3px 7px;border-radius:9px;
+  background:rgba(255,255,255,.95);border:1px solid rgba(18,35,31,.10);
+  border-inline-start:3px solid var(--tag,#12695a);
+  box-shadow:0 2px 7px rgba(18,35,31,.16);
+  pointer-events:auto;cursor:pointer;line-height:1.2;white-space:nowrap;
+}
+.o3d-tag b{font-size:11px;font-weight:800;color:#16211d;overflow:hidden;text-overflow:ellipsis}
+.o3d-tag span{font-size:9.5px;font-weight:600;color:#5b6b66;overflow:hidden;text-overflow:ellipsis}
 .stage-ui{position:absolute;inset:0;pointer-events:none;padding:12px}
 .stage-tools{display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:auto}
 .stage-tools .icon-btn{box-shadow:var(--shadow-sm);background:rgba(255,255,255,.94)}
