@@ -375,3 +375,17 @@ table.leads td input,table.leads td select{font-size:12.5px;padding:6px 8px;bord
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+
+/* privacy bar: public page + local-only storage, always visible next to export/import */
+.privbar{
+  display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;
+  background:#eef3f1;border-bottom:1px solid #d7e2dd;color:#20453c;padding:8px 18px;font-size:12.5px;line-height:1.5;
+}
+.priv-text{max-width:1000px}
+.priv-actions{display:flex;gap:8px;flex:none}
+.privbar .btn{background:#fff}
+@media (max-width:760px){
+  .privbar{padding:8px 12px;font-size:11.5px}
+  .priv-actions{width:100%}
+  .priv-actions .btn{flex:1}
+}
