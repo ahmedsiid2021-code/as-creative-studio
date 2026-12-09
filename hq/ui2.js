@@ -848,9 +848,131 @@
   };
 
   /* ---------- render all ---------- */
+
+  /* ---------- dark shell: sidebar, top bar, company profile ---------- */
+  App.SIDEBAR_ROWS = [
+    { key: 'offers', label: 'العروض', view: 'board' },
+    { key: 'clients', label: 'العملاء', view: 'leads' },
+    { key: 'alerts', label: 'التنبيه', view: 'today' },
+    { key: 'dates', label: 'المواعيد', view: 'today' },
+    { key: 'money', label: 'المالية', view: null },
+    { key: 'catalog', label: 'الكتالوج', view: null },
+    { key: 'inquiry', label: 'الاستعلام', view: 'discuss' },
+    { key: 'agents', label: 'الوكلاء', view: 'settings' },
+    { key: 'work', label: 'مساحة عملك', view: 'company' },
+    { key: 'settings', label: 'الإعدادات', view: 'settings' }
+  ];
+
+  App.renderSidebar = function () {
+    const host = $('#sidebarList');
+    if (!host) return;
+    const c = App.counts ? App.counts() : {};
+    const view = App.currentView || 'office';
+    host.innerHTML = App.SIDEBAR_ROWS.map((r) => {
+      const n = c[r.key];
+      const shown = (n === null || n === undefined) ? '—' : String(n);
+      const active = r.view === view ? ' is-active' : '';
+      return '<button class="sb-row' + active + '" data-sb-view="' + (r.view || '') + '" data-sb-label="' + esc(r.label) + '">' +
+        '<span class="sb-name">' + esc(r.label) + '</span>' +
+        '<span class="sb-count' + (n ? ' has' : '') + '">' + esc(shown) + '</span></button>';
+    }).join('');
+    $$('[data-sb-view]', host).forEach((b) => b.addEventListener('click', () => {
+      const v = b.getAttribute('data-sb-view');
+      App.closeSidebar();
+      if (!v) { App.toast('«' + b.getAttribute('data-sb-label') + '» لسه مفيش بيانات متصلة بيه'); return; }
+      App.goto(v);
+      App.renderSidebar();
+    }));
+    const dateEl = $('#topDate');
+    if (dateEl) {
+      const d = new Date();
+      const days = ['الأحد', 'الاتنين', 'التلاتا', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+      const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      dateEl.textContent = days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()];
+    }
+    const badge = $('#decideBadge');
+    if (badge) {
+      const n = c.alerts || 0;
+      badge.textContent = String(n);
+      badge.hidden = !n;
+    }
+    const ver = $('#sbVer');
+    if (ver) ver.textContent = 'نسخة ' + String(App.BUILD || '').replace('2026-12-09', '');
+  };
+
+  App.toggleSidebar = function (force) {
+    const sb = $('#sidebar');
+    const scrim = $('#sbScrim');
+    const btn = $('#btnSidebar');
+    if (!sb) return;
+    const open = force === undefined ? !sb.classList.contains('is-open') : !!force;
+    sb.classList.toggle('is-open', open);
+    if (scrim) scrim.hidden = !open;
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  App.closeSidebar = function () { App.toggleSidebar(false); };
+
+  App.renderCompany = function () {
+    const host = $('#companyBody');
+    if (!host) return;
+    const c = App.state.company || (App.state.company = { name: '', field: '', offers: '', serves: '', banned: [], terms: [], rules: [] });
+    const list = (key, title, hint) => {
+      const items = c[key] || [];
+      return '<div class="cmp-list" data-cmp-list="' + key + '">' +
+        '<div class="cmp-list-head"><strong>' + esc(title) + '</strong><small>' + esc(hint) + '</small></div>' +
+        '<div class="cmp-chips">' + (items.length ? items.map((x, i) => '<span class="cmp-chip">' + esc(x) + '<button class="cmp-x" data-cmp-del="' + key + '" data-cmp-idx="' + i + '" aria-label="حذف">×</button></span>').join('') : '<span class="sub">لسه فاضي</span>') + '</div>' +
+        '<div class="cmp-add"><input type="text" id="cmpAdd-' + key + '" placeholder="أضف عنصر واضغط إضافة"><button class="btn btn-sm" data-cmp-add="' + key + '">إضافة</button></div>' +
+        '</div>';
+    };
+    host.innerHTML =
+      '<div class="cmp-grid">' +
+      '<div class="card cmp-card"><h3>هوية الشركة</h3>' +
+      '<div class="field"><label for="cmpName">اسم الشركة</label><input id="cmpName" type="text" value="' + esc(c.name || '') + '"></div>' +
+      '<div class="field"><label for="cmpField">المجال / العمل</label><input id="cmpField" type="text" value="' + esc(c.field || '') + '"></div>' +
+      '<div class="field"><label for="cmpOffers">ماذا تقدم</label><textarea id="cmpOffers" style="min-height:80px">' + esc(c.offers || '') + '</textarea></div>' +
+      '<div class="field"><label for="cmpServes">من تخدم</label><textarea id="cmpServes" style="min-height:70px">' + esc(c.serves || '') + '</textarea></div>' +
+      '<button class="btn btn-accent" id="cmpSave">حفظ هوية الشركة</button>' +
+      '</div>' +
+      '<div class="card cmp-card"><h3>قائمة المحظورات والمصطلحات والقواعد</h3>' +
+      list('banned', 'محظورات', 'ممنوع تكتبها أو تعملها') +
+      list('terms', 'مصطلحات', 'كلمات الفريق بيستخدمها') +
+      list('rules', 'قواعد عامة', 'قواعد ثابتة في كل شغل') +
+      '</div>' +
+      '</div>';
+    const save = $('#cmpSave');
+    if (save) save.addEventListener('click', () => {
+      c.name = $('#cmpName').value.trim();
+      c.field = $('#cmpField').value.trim();
+      c.offers = $('#cmpOffers').value.trim();
+      c.serves = $('#cmpServes').value.trim();
+      App.save();
+      App.toast('اتحفظ ملف الشركة');
+      App.renderSidebar();
+    });
+    $$('[data-cmp-add]', host).forEach((b) => b.addEventListener('click', () => {
+      const key = b.getAttribute('data-cmp-add');
+      const inp = $('#cmpAdd-' + key);
+      const v = inp ? inp.value.trim() : '';
+      if (!v) { App.toast('اكتب حاجة الأول'); return; }
+      c[key] = c[key] || [];
+      c[key].push(v.slice(0, 120));
+      App.save();
+      App.renderCompany();
+    }));
+    $$('[data-cmp-del]', host).forEach((b) => b.addEventListener('click', () => {
+      const key = b.getAttribute('data-cmp-del');
+      const idx = Number(b.getAttribute('data-cmp-idx'));
+      if (c[key]) c[key].splice(idx, 1);
+      App.save();
+      App.renderCompany();
+    }));
+  };
+
   App.renderAll = function () {
     if (App.renderCoord) App.renderCoord();
     if (App.renderDiscuss) App.renderDiscuss();
+    if (App.renderCompany) App.renderCompany();
+    if (App.renderSidebar) App.renderSidebar();
     App.renderNav();
     App.renderBoard();
     App.renderToday();
