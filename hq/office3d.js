@@ -157,8 +157,8 @@
     roomTagEls.length = 0;
     (App.state.people || []).forEach((p) => {
       const el = document.createElement('div');
-      el.className = 'o3d-tag';
-      el.style.setProperty('--tag', (App.dept(p.deptId) || {}).color || '#12695a');
+      el.className = 'o3d-tag' + (p.staff ? ' is-staff' : '');
+      el.style.setProperty('--tag', p.color || (App.dept(p.deptId) || {}).color || '#12695a');
       const b = document.createElement('b');
       b.textContent = p.name;
       const s = document.createElement('span');
