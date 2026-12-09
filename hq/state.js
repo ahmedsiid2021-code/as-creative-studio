@@ -514,7 +514,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09h';
+  App.BUILD = '2026-12-09i';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
