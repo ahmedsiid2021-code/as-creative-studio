@@ -89,17 +89,22 @@
     return ctex(c);
   }
 
-  function labelTexture(text, color) {
+  function labelTexture(text, color, sub) {
     const c = document.createElement('canvas');
-    c.width = 512; c.height = 128;
+    c.width = 512; c.height = sub ? 176 : 128;
     const x = c.getContext('2d');
     x.fillStyle = 'rgba(255,255,255,.94)';
-    roundRect(x, 4, 26, 504, 76, 38); x.fill();
-    x.strokeStyle = color; x.lineWidth = 6; roundRect(x, 4, 26, 504, 76, 38); x.stroke();
+    roundRect(x, 4, 20, 504, sub ? 128 : 84, 34); x.fill();
+    x.strokeStyle = color; x.lineWidth = 6; roundRect(x, 4, 20, 504, sub ? 128 : 84, 34); x.stroke();
     x.fillStyle = '#16211d';
-    x.font = '700 46px ' + AR_FONT;
+    x.font = '700 44px ' + AR_FONT;
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(text, 256, 66, 470);
+    x.fillText(text, 256, sub ? 52 : 62, 470);
+    if (sub) {
+      x.fillStyle = '#4a5a55';
+      x.font = '500 30px ' + AR_FONT;
+      x.fillText(sub, 256, 104, 466);
+    }
     return ctex(c);
   }
 
@@ -471,10 +476,13 @@
       pg.userData.disc = disc;
 
       // label sprite
-      const tex = labelTexture(p.name, dept.color || '#12695a');
+      const sub = (App.personLine ? App.personLine(p.id) : '') || '';
+      const tex = labelTexture(p.name, dept.color || '#12695a', sub);
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      sprite.scale.set(1.7, 0.42, 1);
-      sprite.position.set(slot.x, 1.82, slot.z - 0.78);
+      sprite.scale.set(sub ? 1.85 : 1.7, sub ? 0.64 : 0.42, 1);
+      sprite.position.set(slot.x, sub ? 1.98 : 1.82, slot.z - 0.78);
+      sprite.userData.color = dept.color || '#12695a';
+      sprite.userData.sub = sub;
       sprite.userData.personId = p.id;
       scene.add(sprite);
       labelSprites.push(sprite);
@@ -764,6 +772,7 @@
       boardMesh.material.map = drawBoardTexture();
       boardMesh.material.needsUpdate = true;
     }
+    O.refreshStatus();
   };
   function bubbleSprite(text) {
     const c = document.createElement('canvas');
@@ -823,6 +832,23 @@
     paper.position.set(a.position.x, 1.45, a.position.z);
     scene.add(paper);
     fxItems.push({ kind: 'fly', mesh: paper, from: a.position.clone(), to: b.position.clone(), t: 0, dur: 1.1, cb: cb });
+  };
+  O.refreshStatus = function () {
+    if (!scene || !labelSprites.length) return;
+    labelSprites.forEach((sp) => {
+      const pid = sp.userData.personId;
+      const p = App.person(pid);
+      if (!p) return;
+      const sub = (App.personLine ? App.personLine(pid) : '') || '';
+      if (sub === sp.userData.sub) return;
+      sp.userData.sub = sub;
+      const old = sp.material.map;
+      sp.material.map = labelTexture(p.name, sp.userData.color || '#12695a', sub);
+      sp.material.needsUpdate = true;
+      if (old && old.dispose) old.dispose();
+      sp.scale.set(sub ? 1.85 : 1.7, sub ? 0.64 : 0.42, 1);
+      sp.position.y = sub ? 1.98 : 1.82;
+    });
   };
   O.isReady = () => !!renderer;
   O.screenPos = function (pid) {
