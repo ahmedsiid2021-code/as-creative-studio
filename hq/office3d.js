@@ -185,6 +185,8 @@
       if (!el._w || !el._h) { el._w = el.offsetWidth || 88; el._h = el.offsetHeight || 26; }
       const w = el._w, h = el._h;
       let cx = Math.min(Math.max(it.x, w / 2 + 3), Math.max(w / 2 + 3, W - w / 2 - 3));
+      // keep clear of the zoom buttons stacked on the inline-end edge (before collision checks)
+      if (narrow && it.y - h / 2 < 214 && cx + w / 2 > W - 54) cx = Math.max(w / 2 + 3, W - 54 - w / 2);
       const hit = (y) => placed.some((r) => Math.abs(r.cx - cx) < (r.w + w) / 2 + 2 && Math.abs(r.cy - y) < (r.h + h) / 2 + 1);
       let cy = it.y - h / 2 - 2;
       let guard = 0;
@@ -195,8 +197,6 @@
         while (hit(cy) && g2++ < 12) cy += h + 2;
       }
       cy = Math.min(Math.max(cy, padTop + h / 2), Math.max(padTop + h / 2, H - padBottom - h / 2));
-      // keep clear of the zoom buttons stacked on the inline-end edge
-      if (narrow && cy - h / 2 < 214 && cx + w / 2 > W - 54) cx = Math.max(w / 2 + 3, W - 54 - w / 2);
       placed.push({ cx: cx, cy: cy, w: w, h: h });
       el.style.transform = 'translate(' + Math.round(cx) + 'px,' + Math.round(cy) + 'px) translate(-50%,-50%)';
     });
