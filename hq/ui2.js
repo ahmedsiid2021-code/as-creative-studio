@@ -54,6 +54,9 @@
       '<div class="dsec"><h4>المسؤوليات</h4>' +
       ((p.responsibilities && p.responsibilities.length) ? '<ul>' + p.responsibilities.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' : '<p class="sub">لم تُسجل مسؤوليات بعد.</p>') +
       '</div>' +
+      '<div class="dsec"><h4>تعليمات ثابتة</h4><textarea id="drawerStanding" rows="3" placeholder="مثال: اكتب بنبرة ودودة، ما تذكرش أسعار، استخدم أرقام" style="width:100%">' + esc(p.standing || '') + '</textarea>' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn btn-sm" id="drawerStandingSave">حفظ التعليمات</button></div>' +
+      '<p class="sub" style="margin-top:4px">محفوظة في متصفحك بس (وبتدخل في ملف التصدير)، وبتتضاف لبرومبت ' + esc(p.name) + ' في كل تشغيل.</p></div>' +
       '<div class="dsec"><h4>المهام الحالية (' + open.length + ')</h4>' +
       (open.length ? open.map((t) => '<div class="mini-row"><button class="task-mini" data-open-task="' + esc(t.id) + '"><b>' + esc(t.title) + '</b>' +
         '<small>' + esc(App.statusLabel(t.status)) + ' · ' + esc(t.due ? App.fmtDate(t.due) : 'بدون تاريخ') + '</small></button>' +
@@ -86,6 +89,10 @@
       App.updatePerson(pid, { availability: e.target.value });
       App.renderNav();
       App.toast('حالة ' + p.name + ': ' + e.target.value);
+    });
+    $('#drawerStandingSave', drawer).addEventListener('click', () => {
+      App.updatePerson(pid, { standing: $('#drawerStanding', drawer).value.trim() });
+      App.toast('اتحفظت التعليمات الثابتة لـ' + p.name);
     });
     $('#drawerAddTask', drawer).addEventListener('click', () => { close(); App.openTaskModal(null, { ownerId: pid }); });
     $('#drawerEdit', drawer).addEventListener('click', () => { close(); App.openPersonModal(pid); });
@@ -573,6 +580,7 @@
 
   /* ---------- render all ---------- */
   App.renderAll = function () {
+    if (App.renderCoord) App.renderCoord();
     App.renderNav();
     App.renderBoard();
     App.renderToday();
