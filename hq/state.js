@@ -74,6 +74,17 @@
   App.initial = (name) => (String(name || '؟').trim().split(/\s+/)[0] || '؟').slice(0, 1);
 
   /* ---------- seed ---------- */
+  App.COMPANY_SEED = {
+    name: 'A.S. Creative Studio',
+    field: 'استوديو تصميم بالذكاء الاصطناعي',
+    offers: 'تصاميم سوشيال ميديا، تحويل صورة منتج إلى إعلان جاهز، ريتوش قبل/بعد، وإعلانات فيديو قصيرة.',
+    serves: 'أصحاب المتاجر والمشاريع الصغيرة والشركات اللي بتسوّق أونلاين في مصر.',
+    banned: ['محتوى مخالف', 'وعود بأرقام مضمونة', 'كلام عام بدون مخرج'],
+    terms: ['مخرج', 'ريتوش', 'ستوري', 'كاروسيل'],
+    rules: ['كل مهمة لازم تنتهي بمخرج جاهز للاستخدام.', 'مفيش أرقام عملاء في أي مكان في الصفحة العامة.', 'المفتاح بيتحفظ في المتصفح بس.']
+  };
+  App.newCompany = function () { return JSON.parse(JSON.stringify(App.COMPANY_SEED)); };
+
   App.seed = function () {
     const depts = [
       { id: 'd-sales', name: 'المبيعات وتطوير الأعمال', color: '#3f6fd8', note: 'حسابات العملاء والعروض' },
@@ -168,15 +179,7 @@
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       owner: { name: 'أحمد سعيد', studio: 'A.S. Creative Studio', role: 'المؤسس والمالك' },
-      company: {
-        name: 'A.S. Creative Studio',
-        field: 'استوديو تصميم بالذكاء الاصطناعي',
-        offers: 'تصاميم سوشيال ميديا، تحويل صورة منتج إلى إعلان جاهز، ريتوش قبل/بعد، وإعلانات فيديو قصيرة.',
-        serves: 'أصحاب المتاجر والمشاريع الصغيرة والشركات اللي بتسوّق أونلاين في مصر.',
-        banned: ['محتوى مخالف', 'وعود بأرقام مضمونة', 'كلام عام بدون مخرج'],
-        terms: ['مخرج', 'ريتوش', 'ستوري', 'كاروسيل'],
-        rules: ['كل مهمة لازم تنتهي بمخرج جاهز للاستخدام.', 'مفيش أرقام عملاء في أي مكان في الصفحة العامة.', 'المفتاح بيتحفظ في المتصفح بس.']
-      },
+      company: App.newCompany(),
       settings: { sampleBannerDismissed: false, labels3d: true, defaultView: 'office' },
       departments: depts,
       people: people,
@@ -246,7 +249,7 @@
         (d.meeting || []).forEach((m) => { const p = App.person(m.personId); if (p) p.availability = m.prev || 'متاح'; });
       });
       // one-time: service staff for data saved before they existed (never re-added after a delete)
-      App.state.company = Object.assign({ name: '', field: '', offers: '', serves: '', banned: [], terms: [], rules: [] }, App.state.company || {});
+      App.state.company = Object.assign(App.newCompany(), App.state.company || {});
       App.state.meta = App.state.meta || {};
       if (!App.state.meta.staffSeeded) {
         if (!App.state.people.some((p) => p.staff)) {
@@ -755,7 +758,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09x';
+  App.BUILD = '2026-12-09x2';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
