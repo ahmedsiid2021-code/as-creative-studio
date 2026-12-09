@@ -98,6 +98,22 @@
     bindBoard();
   };
 
+  /* WhatsApp hand-off: builds a wa.me link with prefilled Arabic text.
+     It only opens WhatsApp with the text ready; nothing is ever sent from here. */
+  App.WA_NUMBER = '16508702892';
+  App.waText = function (t) {
+    const owner = App.person(t.ownerId);
+    const name = owner ? owner.name : 'بدون مسؤول';
+    let msg = 'مهمة لـ ' + name + ': ' + (t.title || '') + '.';
+    const d = (t.output || '').trim();
+    if (d) msg += ' ' + d + (/[.؟!]$/.test(d) ? '' : '.');
+    msg += ' عايز النتايج.';
+    return msg;
+  };
+  App.waLink = function (t) {
+    return 'https://wa.me/' + App.WA_NUMBER + '?text=' + encodeURIComponent(App.waText(t));
+  };
+
   function taskCard(t) {
     const owner = App.person(t.ownerId) || { name: 'بدون مسؤول', color: '#8b948f' };
     const dept = App.dept(t.deptId) || {};
@@ -107,6 +123,8 @@
       '<div class="meta">' + avatar(owner.name, owner.color, 20) + '<span>' + esc(owner.name) + '</span>' + duePill(t) +
       (t.decision ? '<span class="pill decision">قرار مطلوب</span>' : '') + '</div>' +
       (t.output ? '<div class="out">المخرج: ' + esc(t.output) + '</div>' : '') +
+      '<a class="wa-run" href="' + esc(App.waLink(t)) + '" target="_blank" rel="noopener noreferrer"' +
+      ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب برسالة جاهزة — لا يُرسل شيئًا تلقائيًا" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a>' +
       '<div class="col-move"><select class="move-sel" data-task-id="' + esc(t.id) + '" aria-label="نقل المهمة">' +
       App.STATUSES.map((s) => '<option value="' + s.id + '"' + (s.id === t.status ? ' selected' : '') + '>نقل إلى: ' + esc(s.label) + '</option>').join('') +
       '</select></div></article>';
@@ -115,7 +133,7 @@
   function bindBoard() {
     $$('#board .tcard').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('select')) return;
+        if (e.target.closest('select') || e.target.closest('a')) return;
         App.openTaskModal(card.getAttribute('data-task'));
       });
       card.addEventListener('keydown', (e) => {
