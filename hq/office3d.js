@@ -774,11 +774,11 @@
     roundRect(ctx, 10, 8, 492, 92, 24); ctx.fill();
     ctx.beginPath(); ctx.moveTo(236, 99); ctx.lineTo(276, 99); ctx.lineTo(256, 130); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 44px ' + AR_FONT;
+    ctx.font = 'bold 52px ' + AR_FONT;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(text || 'يشتغل…'), 256, 55);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex(c), transparent: true, depthWrite: false }));
-    sp.scale.set(2.7, 0.74, 1);
+    sp.scale.set(3.6, 1.0, 1);
     return sp;
   }
   O.setWorking = function (pid, on, label) {
@@ -797,7 +797,7 @@
     if (!g) return;
     if (cur && cur.bub) { scene.remove(cur.bub); if (cur.bub.material.map) cur.bub.material.map.dispose(); cur.bub.material.dispose(); }
     const bub = bubbleSprite(label || 'يشتغل…');
-    bub.position.set(g.position.x, 2.45, g.position.z);
+    bub.position.set(g.position.x, 2.75, g.position.z);
     scene.add(bub);
     if (!cur) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.9, 36), new THREE.MeshBasicMaterial({ color: 0x2fd0a6, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
@@ -805,10 +805,10 @@
       ring.position.set(g.position.x, 0.035, g.position.z);
       scene.add(ring);
       workMarks[pid] = { ring: ring, bub: bub };
-      fxItems.push({ kind: 'pulse', pid: pid, ring: ring, bub: bub, baseY: 2.45, t: 0 });
+      fxItems.push({ kind: 'pulse', pid: pid, ring: ring, bub: bub, baseY: 2.75, t: 0 });
     } else {
       workMarks[pid].bub = bub;
-      fxItems.push({ kind: 'pulse', pid: pid, ring: workMarks[pid].ring, bub: bub, baseY: 2.45, t: 0 });
+      fxItems.push({ kind: 'pulse', pid: pid, ring: workMarks[pid].ring, bub: bub, baseY: 2.75, t: 0 });
     }
   };
   O.clearWorking = function () {
