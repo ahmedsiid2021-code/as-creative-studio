@@ -517,6 +517,7 @@
   };
   App.setGeminiKey = function (k) {
     App._gemKey = k ? String(k).trim() : '';
+    App._geminiFetchTried = false;
     try {
       if (App._gemKey) sessionStorage.setItem(App.GEMINI_KEY_STORE, App._gemKey);
       else sessionStorage.removeItem(App.GEMINI_KEY_STORE);
@@ -572,7 +573,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09r';
+  App.BUILD = '2026-12-09s';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
