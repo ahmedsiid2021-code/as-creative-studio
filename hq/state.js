@@ -476,4 +476,78 @@
     App.log('import', 'استوردت مساحة عمل من ملف JSON');
     App.save();
   };
+
+  /* ---------- Gemini: key lives in this browser only ---------- */
+  App.GEMINI_KEY_STORE = 'as_studio_hq_gemini_key';
+  App.GEMINI_MODEL_STORE = 'as_studio_hq_gemini_model';
+  App.DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+
+  App.geminiKey = function () {
+    try { return localStorage.getItem(App.GEMINI_KEY_STORE) || ''; } catch (e) { return ''; }
+  };
+  App.setGeminiKey = function (k) {
+    try {
+      if (k) localStorage.setItem(App.GEMINI_KEY_STORE, String(k).trim());
+      else localStorage.removeItem(App.GEMINI_KEY_STORE);
+    } catch (e) {}
+  };
+  App.geminiModel = function () {
+    try { return localStorage.getItem(App.GEMINI_MODEL_STORE) || App.DEFAULT_GEMINI_MODEL; } catch (e) { return App.DEFAULT_GEMINI_MODEL; }
+  };
+  App.setGeminiModel = function (m) {
+    try { localStorage.setItem(App.GEMINI_MODEL_STORE, String(m || App.DEFAULT_GEMINI_MODEL).trim()); } catch (e) {}
+  };
+  App.maskKey = function (k) { return k ? '\u202A••••' + String(k).slice(-4) + '\u202C' : ''; };
+
+  App.geminiPrompt = function (person, task) {
+    const resp = ((person && person.responsibilities) || []).join('، ');
+    return [
+      'أنت ' + (person ? person.name : 'عضو فريق') + ' — ' + (person ? (person.role || 'مسؤول') : 'مسؤول') + ' في A.S. Creative Studio.',
+      'الاستوديو استوديو تصميم بالذكاء الاصطناعي في مصر، شغله: تصاميم سوشيال ميديا، تحويل صورة منتج بخلفية بيضاء إلى إعلان جاهز، تعديل صور قبل/بعد (ريتوش)، وإعلانات فيديو قصيرة.',
+      resp ? 'مسؤولياتك في الاستوديو: ' + resp + '.' : '',
+      'المطلوب الآن تنفيذ هذه المهمة فعليًا: "' + ((task && task.title) || '') + '".',
+      (task && task.project) ? 'المشروع: ' + task.project + '.' : '',
+      (task && task.output) ? 'المخرج المطلوب: ' + task.output + '.' : '',
+      'اكتب بالمصري، ومعاك مخرج محدد جاهز للاستخدام (نص إعلان، كابشن، سكريبت، أو خطة قصيرة بأرقام) — مش خطة عامة ولا أسئلة توضيحية.',
+      'لو ناقصك معلومة، افترض الأكثر منطقية واذكرها في سطر واحد، وابدأ مباشرة بالمخرج.'
+    ].filter(Boolean).join('\n');
+  };
+
+  App.geminiErrorText = function (status, body) {
+    const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
+    const low = raw.toLowerCase();
+    if (status === 400 && /api[_ ]?key|api key not valid/.test(low)) return 'جيمناي رفض المفتاح (API key not valid). راجع المفتاح في الإعدادات ← جيمناي، وتأكد إنه مفعّل من Google AI Studio.';
+    if (status === 403) return 'جوجل رفضت الطلب (403). غالبًا المفتاح مش مفعّل للموديل ده أو محظور على المشروع.';
+    if (status === 429 || /quota|resource_exhausted/.test(low)) return 'حصة جيمناي خلصت دلوقتي (quota). استنى دقيقة أو جرّب موديل أخف زي gemini-2.5-flash-lite.';
+    if (status === 404) return 'اسم الموديل مش موجود. جرّب gemini-2.5-flash.';
+    if (status >= 500) return 'خدمة جيمناي مش متاحة دلوقتي (خطأ ' + status + ' من جوجل). جرّب بعد شوية.';
+    return 'جيمناي رجّع خطأ ' + status + ': ' + raw.slice(0, 160);
+  };
+
+  App.geminiCall = async function (text, opts) {
+    const key = App.geminiKey();
+    if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e; }
+    const model = (opts && opts.model) || App.geminiModel();
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
+      ':generateContent?key=' + encodeURIComponent(key);
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: text }] }],
+          generationConfig: { temperature: 0.7, maxOutputTokens: (opts && opts.maxTokens) || 1400 }
+        })
+      });
+    } catch (err) { const e = new Error('network'); e.code = 'network'; throw e; }
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data)); e.code = 'api'; e.status = res.status; throw e; }
+    const cand = data && data.candidates && data.candidates[0];
+    const parts = (cand && (cand.parts || (cand.content && cand.content.parts))) || [];
+    const out = parts.map((x) => x.text || '').join('\n').trim();
+    if (!out) { const e = new Error('جيمناي رجّع رد فاضي (يمكن المحتوى اتحجب أو التوكنز خلصت). جرّب تاني.'); e.code = 'empty'; throw e; }
+    return out;
+  };
 })();
