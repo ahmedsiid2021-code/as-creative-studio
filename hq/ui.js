@@ -288,11 +288,15 @@
       '<p class="gem-note">' + GEM_NOTE + '</p>';
     panel.querySelector('.gem-x').addEventListener('click', () => gemClose(panel));
     try {
-      const text = await App.geminiCall(App.geminiPrompt(owner, t), { maxTokens: 1400 });
+      const text = await App.geminiCall(App.geminiPrompt(owner, t), { maxTokens: 1400, onStatus: (m) => {
+        const ld = panel.querySelector('.gem-loading');
+        if (ld) ld.innerHTML = '<span class="gem-spin" aria-hidden="true"></span> ' + esc(m);
+      } });
       panel.innerHTML = gemHead(owner.name) +
         '<div class="gem-body">' + esc(text).replace(/\n/g, '<br>') + '</div>' +
         '<div class="gem-actions"><button class="btn btn-primary btn-sm" data-gem-save="1">احفظ كتسليم</button>' +
         '<button class="btn btn-sm" data-gem-close="1">إغلاق</button></div>' +
+        (App.geminiSwitched ? '<p class="gem-note">اللي رد: ' + esc(App.geminiUsed) + ' (جوجل كان مشغول على ' + esc(App.geminiSwitched.split(' ← ')[0]) + ')</p>' : '<p class="gem-note">الموديل: ' + esc(App.geminiUsed) + '</p>') +
         '<p class="gem-note">' + GEM_NOTE + ' «احفظ كتسليم» بيسجل النتيجة في سجل تسليم المهمة باسم ' + esc(owner.name || 'المسؤول') + ' ووقتها، وينقلها لـ«بانتظار المراجعة».</p>';
       panel.querySelector('.gem-x').addEventListener('click', () => gemClose(panel));
       panel.querySelector('[data-gem-close]').addEventListener('click', () => gemClose(panel));
