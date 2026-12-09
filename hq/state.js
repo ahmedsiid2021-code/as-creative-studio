@@ -384,6 +384,7 @@
       delivered: data.delivered || '',
       nextOwnerId: data.nextOwnerId || '',
       note: data.note || '',
+      model: data.model || '',
       at: new Date().toISOString()
     };
     t.handovers = t.handovers || [];
@@ -482,11 +483,16 @@
   App._gemKey = '';
   App.GEMINI_MODEL_STORE = 'as_studio_hq_gemini_model';
   App.DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+  // Free AI Studio keys have no pro quota and no tts/image models: only plain flash text ids pass.
   App.isTextModel = function (m) {
-    const n = String(m || '').toLowerCase();
+    const n = String(m || '').toLowerCase().trim().replace(/^\/?models\//, '');
     if (!n) return false;
-    if (/tts|audio|speech|live|embedding|embed-|imagen|image|veo|aqa|learnlm|vision-ocr/.test(n)) return false;
-    return /^gemini-|^gemma-/.test(n);
+    if (/pro|tts|audio|speech|live|embedding|embed|imagen|image|veo|aqa|learnlm|vision|gemma/.test(n)) return false;
+    return /^gemini-[0-9.]*-?flash/.test(n) || /^gemini-flash/.test(n);
+  };
+  App.GEMINI_PREF = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
+  App.geminiQuotaMsg = function (model, also) {
+    return 'حصة موديل ' + model + (also && also !== model ? ' (وكذلك ' + also + ')' : '') + ' خلصت دلوقتي (جوجل ردّ 429). الحصة بترجع لوحدها بعد شوية، فاستنى دقايق وجرّب تاني — مش محتاج تظبط حاجة.';
   };
 
   App.geminiKey = function () {
@@ -510,7 +516,9 @@
     } catch (e) { return App.DEFAULT_GEMINI_MODEL; }
   };
   App.setGeminiModel = function (m) {
-    try { localStorage.setItem(App.GEMINI_MODEL_STORE, String(m || App.DEFAULT_GEMINI_MODEL).trim()); } catch (e) {}
+    const want = String(m || '').trim();
+    const safe = App.isTextModel(want) ? want : App.DEFAULT_GEMINI_MODEL;
+    try { localStorage.setItem(App.GEMINI_MODEL_STORE, safe); } catch (e) {}
   };
   App.maskKey = function (k) { return k ? '\u202A••••' + String(k).slice(-4) + '\u202C' : ''; };
 
@@ -529,7 +537,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09p';
+  App.BUILD = '2026-12-09q';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -572,9 +580,9 @@
   };
   App.pickGeminiModel = function (list) {
     const safe = (list || []).filter(App.isTextModel);
-    const pref = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-1.5-flash'];
+    const pref = App.GEMINI_PREF.filter(App.isTextModel);
     for (const m of pref) if (safe.indexOf(m) > -1) return m;
-    return safe[0] || '';
+    return safe[0] || pref[0];
   };
 
   function imgParts(text, image) {
@@ -632,11 +640,14 @@
     const maxTokens = opts && opts.maxTokens;
     const say = (opts && opts.onStatus) || function () {};
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const first = (opts && opts.model) || App.geminiModel();
+    const asked = (opts && opts.model) || '';
+    const first = App.isTextModel(asked) ? String(asked).trim() : App.geminiModel();
     App.geminiUsed = first;
     App.geminiSwitched = '';
-    const busy = (e) => (e.code === 'api' && (e.status === 503 || e.status === 429)) || e.code === 'network' || e.code === 'timeout';
+    const busy = (e) => (e.code === 'api' && e.status === 503) || e.code === 'network' || e.code === 'timeout';
+    const quota = (e) => e.code === 'api' && e.status === 429;
     const wrongKind = (e) => e.code === 'api' && e.status === 400 && /modality|not supported|only supports|text-out|response_?modalities/i.test(e.message || '');
+    const missing = (e) => e.code === 'api' && e.status === 404;
     const image = (opts && opts.image) || null;
     const attempt = async (model, retries) => {
       const waits = [2000, 5000];
@@ -651,33 +662,44 @@
     let firstErr;
     try { return await attempt(first, 2); }
     catch (err) {
-      if (!((err.code === 'api' && err.status === 404) || wrongKind(err) || busy(err))) throw err;
+      if (!(missing(err) || wrongKind(err) || busy(err) || quota(err))) throw err;
       firstErr = err;
     }
-    say(wrongKind(firstErr) ? 'الموديل ' + first + ' مش بيرد نص (موديل صوت أو صور) — بجرّب موديل تاني…' : 'بجرّب موديل تاني من قايمتك…');
+    if (quota(firstErr)) say(App.geminiQuotaMsg(first) + ' بجرّب موديل فلاش تاني مرة واحدة…');
+    else if (wrongKind(firstErr)) say('الموديل ' + first + ' مش بيرد نص — بجرّب موديل تاني…');
+    else say('بجرّب موديل تاني…');
+    // chain is the free-tier flash list only, narrowed to what his key actually offers
     let list = App.cachedModels();
-    if (!list.length || firstErr.status === 404) {
-      try { list = await App.listGeminiModels(); } catch (e2) {
-        const e3 = new Error(App.errText(firstErr) + ' — وبعدها فشل جلب قائمة الموديلات: ' + App.errText(e2)); e3.code = 'api'; e3.status = firstErr.status; throw e3;
-      }
+    if (missing(firstErr)) {   // a 404 means the id is gone: ask the key what it has now
+      try { list = await App.listGeminiModels(); } catch (e2) { list = list || []; }
     }
-    const order = [App.pickGeminiModel(list)].concat(list).filter((m, i, arr) => m && m !== first && arr.indexOf(m) === i).slice(0, 3);
-    if (!order.length) { const e4 = new Error(App.errText(firstErr) + ' — ومفيش موديل تاني متاح في قايمة مفتاحك.'); e4.code = 'api'; e4.status = firstErr.status; throw e4; }
-    let lastErr = firstErr;
+    let chain = App.GEMINI_PREF.filter(App.isTextModel);
+    const onKey = chain.filter((m) => (list || []).indexOf(m) > -1);
+    if (onKey.length) chain = onKey;
+    const order = chain.filter((m) => m !== first);
+    const maxFallbacks = quota(firstErr) ? 1 : 2;   // a quota error gets one fallback, never four attempts
+    let lastErr = firstErr, lastModel = first, tried = 0;
     for (const m of order) {
+      if (tried >= maxFallbacks) break;
+      tried++;
       say('بجرّب ' + m + '…');
       try {
-        const out = await attempt(m, 1);
-        if (firstErr.status === 404) App.setGeminiModel(m);
+        const out = await attempt(m, 0);
+        if (missing(firstErr)) App.setGeminiModel(m);
         App.geminiUsed = m;
         App.geminiSwitched = first + ' ← ' + m;
         return out;
       } catch (e) {
-        lastErr = e;
-        if (!((e.code === 'api' && e.status === 404) || wrongKind(e) || busy(e))) throw e;
+        lastErr = e; lastModel = m;
+        if (quota(e)) break;
+        if (!(missing(e) || wrongKind(e) || busy(e))) throw e;
       }
     }
-    const fin = new Error('جوجل مشغول دلوقتي وجرّبت ' + (order.length + 1) + ' موديلات من غير نتيجة. استنى دقيقة وجرّب تاني. آخر خطأ: ' + App.errText(lastErr));
+    if (quota(lastErr)) {
+      const e5 = new Error(App.geminiQuotaMsg(lastModel, first));
+      e5.code = 'api'; e5.status = 429; throw e5;
+    }
+    const fin = new Error('جوجل مش رد على موديلات الفلاش (' + lastModel + '). استنى دقيقة وجرّب تاني. آخر خطأ: ' + App.errText(lastErr));
     fin.code = 'api'; fin.status = lastErr.status; throw fin;
   };
 })();
