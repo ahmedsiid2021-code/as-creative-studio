@@ -364,7 +364,7 @@
   App.chainView = App.chainView || {};
   App.manual = App.manual || {};
   App.chainRunning = false;
-  const CHAIN_NOTE = 'مسودة جوه التطبيق بس: مفيش أي إرسال لأي حد، والمفتاح محفوظ في متصفحك بس.';
+  const CHAIN_NOTE = 'مسودة جوه التطبيق بس: مفيش أي إرسال لأي حد. المفتاح للجلسة دي بس، ولما تشغّل خطوة، نص الطلب وصورة المنتج (لو مرفوعة) بيتبعتوا لجوجل.';
   const CHAIN_LIMIT = 'كل خطوة = طلب واحد لجيمناي على الأقل. الخطة المجانية ليها حد طلبات في الدقيقة وحد يومي، فلو ظهرت رسالة حصة استنى شوية وكمّل من آخر خطوة.';
   const SUGGEST = {
     'd-sales': ['d-sales', 'd-mkt', 'd-design'], 'd-design': ['d-design', 'd-mkt', 'd-sales'],
