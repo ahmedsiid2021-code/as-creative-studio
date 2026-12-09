@@ -391,16 +391,29 @@
 
     if (tab === 'team') {
       body.innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
-        '<div><h3>الفريق (' + App.state.people.length + ')</h3><p class="sub">أضف، عدّل، أو احذف أي شخص. النوع يوضّح هل هو شخص حقيقي أم شخصية عرض أم مساعد متصل.</p></div>' +
+        '<div><h3>الفريق (' + App.workPeople().length + ')</h3><p class="sub">أضف، عدّل، أو احذف أي شخص. النوع يوضّح هل هو شخص حقيقي أم شخصية عرض أم مساعد متصل.</p></div>' +
         '<button class="btn btn-primary" id="btnAddPerson">+ شخص</button></div>' +
-        '<div class="plist">' + App.state.people.map((p) => {
+        '<div class="plist">' + App.workPeople().map((p) => {
           const ty = App.PERSON_TYPES[p.type] || App.PERSON_TYPES.character;
           return '<div class="prow"><span class="avatar" style="background:' + esc(p.color) + '">' + esc(App.initial(p.name)) + '</span>' +
             '<div class="who"><strong>' + esc(p.name) + ' <span class="badge ' + ty.cls + '">' + esc(ty.label) + '</span>' + (p.sample ? ' <span class="badge sample">تجريبي</span>' : '') + '</strong>' +
             '<small>' + esc(p.role || 'بدون دور') + ' · ' + esc(App.deptName(p.deptId)) + ' · ' + esc(p.availability) + '</small></div>' +
             '<div class="acts"><button class="btn btn-sm" data-edit-person="' + esc(p.id) + '">تعديل</button>' +
             '<button class="btn btn-sm btn-danger" data-del-person="' + esc(p.id) + '">حذف</button></div></div>';
-        }).join('') + '</div></div>';
+        }).join('') + '</div>' +
+        (function () {
+          const staff = App.state.people.filter((p) => p.staff);
+          if (!staff.length) return '';
+          return '<h4 style="margin:16px 0 6px">طاقم الخدمات</h4><p class="sub" style="margin-bottom:8px">مش من ضمن الثمانية، ومش بيشاركوا في مناقشات الموظفين.</p>' +
+            '<div class="plist">' + staff.map((p) => {
+              const ty = App.PERSON_TYPES[p.type] || App.PERSON_TYPES.character;
+              return '<div class="prow"><span class="avatar" style="background:' + esc(p.color) + '">' + esc(App.initial(p.name)) + '</span>' +
+                '<div class="who"><strong>' + esc(p.name) + ' <span class="badge ' + ty.cls + '">' + esc(ty.label) + '</span></strong>' +
+                '<small>' + esc(p.role || 'بدون دور') + ' · ' + esc(App.deptName(p.deptId)) + ' · ' + esc(p.availability) + '</small></div>' +
+                '<div class="acts"><button class="btn btn-sm" data-edit-person="' + esc(p.id) + '">تعديل</button>' +
+                '<button class="btn btn-sm btn-danger" data-del-person="' + esc(p.id) + '">حذف</button></div></div>';
+            }).join('') + '</div>';
+        })() + '</div>';
       $('#btnAddPerson').addEventListener('click', () => App.openPersonModal(null));
       $$('[data-edit-person]').forEach((b) => b.addEventListener('click', () => App.openPersonModal(b.getAttribute('data-edit-person'))));
       $$('[data-del-person]').forEach((b) => b.addEventListener('click', () => {
@@ -593,9 +606,115 @@
   document.addEventListener('DOMContentLoaded', wirePrivBar);
   if (document.readyState !== 'loading') setTimeout(wirePrivBar, 0);
 
+  /* ---------- مناقشات الموظفين ---------- */
+  App.discussOpenId = App.discussOpenId || '';
+  App.discussRunning = false;
+
+  function discCard(p, r, running) {
+    const who = '<div class="dc-head"><b>' + esc((p && p.name) || '؟') + '</b><span>' + esc((p && p.role) || '') + '</span></div>';
+    if (!r) return '<div class="dcard">' + who + '<p class="sub">' + (running ? 'مستني رد…' : '—') + '</p></div>';
+    if (!r.ok) return '<div class="dcard dc-bad">' + who + '<p class="sub">فشل الرد' + (r.model ? ' — الموديل: ' + esc(r.model) : '') + '</p><p class="dc-err">' + esc(r.error || 'خطأ غير معروف') + '</p></div>';
+    return '<div class="dcard">' + who + '<div class="dc-body">' + esc(r.text || '').replace(/\n/g, '<br>') + '</div>' +
+      (r.model ? '<p class="dc-model">الموديل: ' + esc(r.model) + '</p>' : '') + '</div>';
+  }
+
+  App.renderDiscuss = function () {
+    const host = $('#discussBody');
+    if (!host) return;
+    const list = App.state.discussions || [];
+    const running = list.find((d) => d.status === 'running');
+    const cur = list.find((d) => d.id === App.discussOpenId) || list[0] || null;
+    const people = App.workPeople().slice(0, 8);
+    const ops = App.opsPerson();
+    const note = '<div class="notice warn" style="margin:12px 0"><strong>تكلفة صادقة:</strong> المناقشة الواحدة = حوالي ٩ طلبات من حصة جيمناي المجانية (٨ ردود + ملخص ' + esc((ops && ops.name) || 'ندى') + '). الحصة بتتصفّر نص الليل بتوقيت المحيط الهادي.</div>';
+
+    let out = '<div class="card"><h3>اعرض موضوع على الفريق</h3>' +
+      '<p class="sub">اكتب الموضوع، والفريق كله يرد من زاويته، و' + esc((ops && ops.name) || 'ندى') + ' تلخص الاعتراضات وتوصي.</p>' +
+      note +
+      '<label class="lbl" for="discussTopic">الموضوع</label>' +
+      '<textarea id="discussTopic" rows="3" placeholder="مثال: نرفع سعر التصميم الواحد من ٤٠ لـ ٦٠ جنيه الشهر الجاي؟" ' + (running ? 'disabled' : '') + '></textarea>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+      '<button class="btn btn-primary" id="discussGo"' + (running ? ' disabled' : '') + '>' + (running ? 'في مناقشة شغالة…' : 'اعرض على الفريق') + '</button>' +
+      '</div></div>';
+
+    if (list.length) {
+      out += '<div class="card"><h3>مناقشات سابقة</h3><div class="dhist">' + list.map((d) =>
+        '<button class="dchip' + (cur && d.id === cur.id ? ' is-on' : '') + '" data-disc="' + esc(d.id) + '">' +
+        esc(String(d.topic || '').slice(0, 48)) + '<small>' + esc(App.fmtDate(App.toISO(new Date(d.at)))) + (d.status === 'running' ? ' · شغالة' : '') + '</small></button>').join('') + '</div></div>';
+    }
+
+    if (cur) {
+      const byId = {};
+      (cur.replies || []).forEach((r) => { byId[r.personId] = r; });
+      const done = (cur.replies || []).length;
+      out += '<div class="card"><div class="dc-topic"><b>الموضوع:</b> ' + esc(cur.topic) + '</div>' +
+        '<p class="sub" style="margin-top:6px">' + esc(App.fmtDate(App.toISO(new Date(cur.at)))) + ' · ' + done + ' من ' + people.length + ' ردوا' +
+        (cur.status === 'running' ? ' · شغالة دلوقتي' : cur.status === 'stopped' ? ' · اتوقفت (الصفحة اتقفلت)' : '') + '</p>' +
+        (cur.summary ? '<div class="dcard dc-sum"><div class="dc-head"><b>' + esc((ops && ops.name) || 'ندى') + '</b><span>' + esc((ops && ops.role) || '') + ' · الملخص والتوصية</span></div>' +
+          (cur.summary.ok ? '<div class="dc-body">' + esc(cur.summary.text || '').replace(/\n/g, '<br>') + '</div>' + (cur.summary.model ? '<p class="dc-model">الموديل: ' + esc(cur.summary.model) + '</p>' : '')
+            : '<p class="sub">الملخص فشل' + (cur.summary.model ? ' — الموديل: ' + esc(cur.summary.model) : '') + '</p><p class="dc-err">' + esc(cur.summary.error || '') + '</p>') + '</div>'
+          : (cur.status === 'running' ? '<div class="dcard dc-sum"><p class="sub">' + esc((ops && ops.name) || 'ندى') + ' بتستنى ردود الفريق قبل ما تلخص…</p></div>' : '')) +
+        '<div class="dc-grid">' + people.map((p) => discCard(p, byId[p.id], cur.status === 'running')).join('') + '</div></div>';
+    }
+
+    host.innerHTML = out;
+    const go = $('#discussGo');
+    if (go) go.addEventListener('click', () => App.runDiscussion());
+    $$('[data-disc]', host).forEach((b) => b.addEventListener('click', () => { App.discussOpenId = b.getAttribute('data-disc'); App.renderDiscuss(); }));
+  };
+
+  App.runDiscussion = async function () {
+    const ta = $('#discussTopic');
+    const topic = ta ? String(ta.value || '').trim() : '';
+    if (!topic) { App.toast('اكتب الموضوع الأول'); return; }
+    if (App.discussRunning || (App.state.discussions || []).some((d) => d.status === 'running')) { App.toast('في مناقشة شغالة بالفعل'); return; }
+    if (!App.geminiKey()) { App.toast('حط مفتاح جيمناي في الإعدادات ← جيمناي الأول'); App.settingsTab = 'gemini'; App.goto('settings'); return; }
+    const people = App.workPeople().slice(0, 8);
+    if (!people.length) { App.toast('مفيش فريق في التطبيق'); return; }
+    const d = { id: App.uid('d'), topic: topic, at: new Date().toISOString(), status: 'running', replies: [], summary: null, meeting: [] };
+    people.forEach((p) => { d.meeting.push({ personId: p.id, prev: p.availability }); p.availability = 'في اجتماع'; });
+    App.busyLines = App.busyLines || {};
+    people.forEach((p) => { App.busyLines[p.id] = 'في اجتماع'; });
+    if (App.Office3D && App.Office3D.refreshStatus) App.Office3D.refreshStatus();
+    App.discussRunning = true;
+    App.state.discussions = App.state.discussions || [];
+    App.state.discussions.unshift(d);
+    App.discussOpenId = d.id;
+    App.save();
+    if (App.Office3D && App.Office3D.setMeeting) App.Office3D.setMeeting(true);
+    App.renderAll();
+    try {
+      await Promise.all(people.map(async (p) => {
+        try {
+          const text = await App.geminiCall(App.discussPrompt(p, topic), { maxTokens: 320 });
+          d.replies.push({ personId: p.id, ok: true, text: String(text || '').slice(0, 1500), model: App.geminiUsed || '' });
+        } catch (e) {
+          d.replies.push({ personId: p.id, ok: false, error: App.gemErrMsg(e), model: App.geminiFailedModel || App.geminiUsed || '' });
+        }
+        App.save(); App.renderDiscuss();
+      }));
+      try {
+        const sum = await App.geminiCall(App.discussSummaryPrompt(people, d.replies, topic), { maxTokens: 700 });
+        d.summary = { ok: true, text: String(sum || '').slice(0, 3000), model: App.geminiUsed || '' };
+      } catch (e) {
+        d.summary = { ok: false, error: App.gemErrMsg(e), model: App.geminiFailedModel || App.geminiUsed || '' };
+      }
+    } finally {
+      d.status = 'done';
+      (d.meeting || []).forEach((m) => { const p = App.person(m.personId); if (p) p.availability = m.prev || 'متاح'; if (App.busyLines) delete App.busyLines[m.personId]; });
+      if (App.Office3D && App.Office3D.refreshStatus) App.Office3D.refreshStatus();
+      App.discussRunning = false;
+      App.save();
+      if (App.Office3D && App.Office3D.setMeeting) App.Office3D.setMeeting(false);
+      App.renderAll();
+      App.renderDiscuss();
+    }
+  };
+
   /* ---------- render all ---------- */
   App.renderAll = function () {
     if (App.renderCoord) App.renderCoord();
+    if (App.renderDiscuss) App.renderDiscuss();
     App.renderNav();
     App.renderBoard();
     App.renderToday();
