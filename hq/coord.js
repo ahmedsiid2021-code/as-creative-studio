@@ -157,7 +157,7 @@
         }
         if (App.officeMark) App.officeMark(mgr.id, false);
         const ct = App.addTask({ title: 'تجميع: ' + (plan.summary || plan.request).slice(0, 70), project: 'طلب الشركة', ownerId: mgr.id, deptId: mgr.deptId, output: 'ملخص تنفيذي واحد للفريق' });
-        App.addHandover(ct.id, { fromPersonId: mgr.id, toPersonId: '', fromDeptId: mgr.deptId, toDeptId: mgr.deptId, nextOwnerId: '', delivered: combine, note: 'سلسلة تسليم — تجميع نهائي بانتظار مراجعتك' });
+        App.addHandover(ct.id, { fromPersonId: mgr.id, toPersonId: '', fromDeptId: mgr.deptId, toDeptId: mgr.deptId, nextOwnerId: '', delivered: combine, auto: false, note: 'سلسلة تسليم — تجميع نهائي بانتظار مراجعتك' });
         App.moveTask(ct.id, 'review');
         App.save();
       }
