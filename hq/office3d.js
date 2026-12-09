@@ -24,7 +24,7 @@
   const workMarks = {};
   let tagLayer = null;
   let meetingLight = null, meetingGlow = null, meetingOn = false;
-  let cleaner = null, cleanerSeg = 0, cleanerT = 0;
+  let cleaner = null, cleanerSeg = 0, cleanerT = 0, cleanerPause = 3;
   let pantryMan = null, pantryState = 'idle', pantryTimer = 8, pantryTarget = null, tray = null;
   const PANTRY_SPOT = { x: 10.4, z: -6.9 };
   const CLEAN_PATH = [{ x: 7.9, z: -5.0 }, { x: 7.9, z: 6.2 }, { x: 0.4, z: 7.1 }, { x: -6.4, z: 6.0 }, { x: -6.4, z: -1.0 }, { x: -1.0, z: -4.3 }, { x: 6.3, z: -4.6 }];
@@ -710,6 +710,7 @@
         mop.position.set(0.26, 0.98, 0.02); mop.rotation.z = 0.24; cart.add(mop);
         const mopHead = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.12, 10), mat('#e8e2d2'));
         mopHead.position.set(0.42, 0.34, 0.02); cart.add(mopHead);
+        g.userData.mop = mop;
         cart.position.set(0.58, 0, 0.14);
         g.add(cart);
         cleaner = g; cleanerSeg = 0; cleanerT = 0;
@@ -723,7 +724,7 @@
         const cup2 = cup1.clone(); cup2.position.x = 0.08; tray.add(cup2);
         tray.visible = false;
         g.add(tray);
-        pantryMan = g; pantryState = 'idle'; pantryTimer = 7 + Math.random() * 6; pantryTarget = null;
+        pantryMan = g; pantryState = 'idle'; pantryTimer = 9 + Math.random() * 6; pantryTarget = null;
       }
       scene.add(g);
       personGroups.push(g);
@@ -906,11 +907,21 @@
       const a = CLEAN_PATH[cleanerSeg], b = CLEAN_PATH[(cleanerSeg + 1) % CLEAN_PATH.length];
       const dx = b.x - a.x, dz = b.z - a.z;
       const len = Math.hypot(dx, dz) || 1;
-      cleanerT += 0.9 / len;   // ~0.9 world units per second
-      if (cleanerT >= 1) { cleanerT = 0; cleanerSeg = (cleanerSeg + 1) % CLEAN_PATH.length; }
-      cleaner.position.x = a.x + dx * cleanerT;
-      cleaner.position.z = a.z + dz * cleanerT;
-      cleaner.rotation.y = Math.atan2(dx, dz);
+      if (cleanerPause > 0) {
+        cleanerPause -= 0.016;
+        cleaner.rotation.y += Math.sin(clock.t * 1.6) * 0.004;
+        if (cleaner.userData.mop) cleaner.userData.mop.rotation.z = 0.24 + Math.sin(clock.t * 2.2) * 0.16;
+      } else {
+        cleanerT += (0.42 * 0.016) / len;
+        if (cleanerT >= 1) {
+          cleanerT = 0;
+          cleanerSeg = (cleanerSeg + 1) % CLEAN_PATH.length;
+          cleanerPause = 2.6 + Math.random() * 1.8;
+        }
+        cleaner.position.x = a.x + dx * cleanerT;
+        cleaner.position.z = a.z + dz * cleanerT;
+        cleaner.rotation.y = Math.atan2(dx, dz);
+      }
     }
     if (pantryMan) {
       if (pantryState === 'idle') {
@@ -929,10 +940,10 @@
         const dx = goal.x - pantryMan.position.x, dz = goal.z - pantryMan.position.z;
         const d = Math.hypot(dx, dz);
         if (d < 0.14) {
-          if (pantryState === 'go') { pantryState = 'serve'; pantryTimer = 2.2; }
-          else { pantryState = 'idle'; pantryTimer = 14 + Math.random() * 10; pantryMan.rotation.y = Math.PI; if (tray) tray.visible = false; }
+          if (pantryState === 'go') { pantryState = 'serve'; pantryTimer = 3.4; }
+          else { pantryState = 'idle'; pantryTimer = 20 + Math.random() * 12; pantryMan.rotation.y = Math.PI; if (tray) tray.visible = false; }
         } else {
-          const step = Math.min(0.045, d);
+          const step = Math.min(0.011, d);
           pantryMan.position.x += (dx / d) * step;
           pantryMan.position.z += (dz / d) * step;
           pantryMan.rotation.y = Math.atan2(dx, dz);
