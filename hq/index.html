@@ -41,6 +41,15 @@
   </span>
 </div>
 
+<div class="privbar" id="privBar">
+  <span class="priv-text">🔒 <strong>الصفحة عامة:</strong> من لديه الرابط يرى التطبيق نفسه، لكنه لا يرى بياناتك. <strong>بياناتك محفوظة في متصفح هذا الجهاز فقط</strong> — جهاز آخر أو مسح بيانات المتصفح يفقدها إلا إذا صدّرت نسخة.</span>
+  <span class="priv-actions">
+    <button class="btn btn-sm" id="privExport">تصدير JSON</button>
+    <label class="btn btn-sm" for="privImport" style="cursor:pointer">استيراد</label>
+    <input id="privImport" type="file" accept="application/json,.json" hidden>
+  </span>
+</div>
+
 <main id="main">
 
   <!-- ===== المكتب ===== -->
