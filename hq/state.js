@@ -624,6 +624,17 @@
   };
   App.maskKey = function (k) { return k ? '\u202A••••' + String(k).slice(-4) + '\u202C' : ''; };
 
+  // one message = one request: role prompt + that delivery + the thread so far
+  App.deliveryThreadPrompt = function (person, task, h, thread) {
+    const base = App.geminiPrompt(person, task);
+    const hist = (thread || []).slice(-12).map((m) => (m.who === 'owner' ? 'صاحب الاستوديو: ' : (person.name || 'أنا') + ': ') + String(m.text || '').slice(0, 1200)).join('\n');
+    return base +
+      '\n\nده التسليم اللي أنت سلّمته بنفسك في المهمة دي:\n---\n' + String(h.delivered || '').slice(0, 4000) + '\n---\n' +
+      (h.note ? 'ملاحظة التسليم: ' + h.note + '\n' : '') +
+      (hist ? '\nالمحادثة لحد دلوقتي:\n' + hist + '\n' : '') +
+      '\nرد قصير ومباشر (٣ إلى ٦ أسطر) بالمصري، من واقع التسليم ده بس، ومتقولش إنك موديل أو إنك ذكاء اصطناعي. لو محتاج توضيح اسأل سؤال واحد بس.';
+  };
+
   App.geminiPrompt = function (person, task) {
     const resp = ((person && person.responsibilities) || []).join('، ');
     return [
@@ -639,7 +650,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09u4';
+  App.BUILD = '2026-12-09v';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
