@@ -494,7 +494,7 @@
         '<div class="notice warn" style="margin:10px 0"><strong>المفتاح للجلسة دي بس:</strong> بيتحفظ في ذاكرة الصفحة وفي sessionStorage، وأول ما تقفل التاب بيتشال. مش بيترفع على GitHub ولا بيتكتب في أي ملف ولا في كود الصفحة، وبيتبعت لجوجل في هيدر الطلب (x-goog-api-key) مش في الرابط.</div>' +
         '<div class="notice warn" style="margin:10px 0"><strong>خد بالك من الدومين:</strong> صفحة /hq/ عايشة على نفس الدومين بتاع موقعك العام، فأي حاجة محفوظة في متصفح الصفحة دي — بما فيها نسخة الجلسة من المفتاح — أي سكربت على نفس الدومين يقدر يقراها. متحطش كود غريب على الدومين، ومتشاركش المفتاح مع حد.</div>' +
         '<div class="notice warn" style="margin:10px 0"><strong>اللي بيتبعت لجوجل:</strong> لما تشغّل مهمة، نص الطلب وصورة المنتج (لو مرفوعة) بيتبعتوا لجوجل. مفيش أي إرسال لأي عميل ولا لأي حد تاني: النتيجة مسودة جوه التطبيق بس.</div>' +
-        '<div class="notice warn" style="margin:10px 0"><strong>الموديلات:</strong> المفاتيح المجانية من Google AI Studio مش بتغطي موديلات pro ولا موديلات الصوت والصور — التطبيق بيستخدم موديلات flash النصية بس (بيبدأ بـ gemini-2.5-flash، وبعده 2.0-flash، وبعده 2.0-flash-lite).</div>' +
+        '<div class="notice warn" style="margin:10px 0"><strong>الموديلات:</strong> القايمة بتيجي من مفتاحك نفسه (ListModels من جوجل) — بتتجاب لما تفتح التاب ده وفيه مفتاح، ولما تدوس «اختبر الاتصال». التطبيق بيستخدم موديلات flash النصية بس، وأي موديل pro أو صوت أو صور أو embedding مرفوض. الترتيب: أحدث موديل flash عندك الأول (gemini-3.8-flash لو موجود، وبعده 3.6-flash، وبعده 3.5-flash-lite، وبعده 3.1-flash-lite)، ولو موديل اتشال من جوجل بيتشال من القايمة ويتجرّب اللي بعده. المفاتيح المجانية مش بتغطي موديلات pro.</div>' +
         '<label class="lbl">مفتاح API</label>' +
         '<input id="gemKey" type="password" autocomplete="off" spellcheck="false" value="' + esc(k) + '" placeholder="الصق المفتاح هنا" style="direction:ltr">' +
         '<div class="sub" style="margin-top:4px">المفتاح بيفضل مكتوب هنا للجلسة دي بس، فمش هتحتاج تكتبه تاني إلا لو قفلت التاب.</div>' +
@@ -530,16 +530,25 @@
           const list = await App.listGeminiModels();
           if (!list.length) { st.textContent = '❌ المفتاح مقبول لكن مفيش موديلات بتدعم generateContent.'; return; }
           if (list.indexOf(App.geminiModel()) < 0) App.setGeminiModel(App.pickGeminiModel(list));
-          st.textContent = 'اتلقى ' + list.length + ' موديل. بنجرّب ' + App.geminiModel() + '…';
+          st.textContent = 'اتلقى ' + list.length + ' موديل من جوجل (' + list.slice(0, 3).join('، ') + (list.length > 3 ? '…' : '') + '). بنجرّب ' + App.geminiModel() + '…';
           await App.geminiCall('رد بكلمة واحدة: تمام', { maxTokens: 64, onStatus: (m) => { st.textContent = m; } });
           const msg = App.geminiSwitched ? ' اتحوّل تلقائيًا (' + App.geminiSwitched + ') لأن الأول مكانش متاح أو مشغول.' : '';
           App.renderSettings();
           const st2 = $('#gemStatus');
-          if (st2) st2.textContent = '✅ الاتصال شغال. الموديل المحفوظ: ' + App.geminiModel() + '.' + msg;
+          if (st2) st2.textContent = '✅ الاتصال شغال. الموديل اللي رد: ' + (App.geminiUsed || App.geminiModel()) + '.' + msg;
         } catch (err) {
           st.textContent = '❌ ' + App.gemErrMsg(err);
         }
       });
+      // once a key is present the list is fetched from Google when the tab opens
+      if (k && !App.cachedModels().length) {
+        const st0 = $('#gemStatus');
+        if (st0) st0.textContent = 'بجيب قايمة الموديلات من جوجل…';
+        App.listGeminiModels().then((list) => {
+          if (list && list.length) App.setGeminiModel(App.geminiModel() || App.pickGeminiModel(list));
+          App.renderSettings();
+        }).catch((e) => { const s2 = $('#gemStatus'); if (s2) s2.textContent = '❌ ' + App.gemErrMsg(e); });
+      }
       return;
     }
 
