@@ -541,7 +541,8 @@
         }
       });
       // once a key is present the list is fetched from Google when the tab opens
-      if (k && !App.cachedModels().length) {
+      if (k && !App.cachedModels().length && !App._geminiFetchTried) {
+        App._geminiFetchTried = true;
         const st0 = $('#gemStatus');
         if (st0) st0.textContent = 'بجيب قايمة الموديلات من جوجل…';
         App.listGeminiModels().then((list) => {
