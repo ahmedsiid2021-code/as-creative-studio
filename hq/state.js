@@ -250,7 +250,7 @@
         App.state.meta.staffSeeded = true;
         App.save();
       }
-      App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office' }, App.state.settings || {});
+      App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true }, App.state.settings || {});
       App.fresh = false;
     } else {
       App.state = App.seed();
@@ -422,6 +422,7 @@
     t.updatedAt = new Date().toISOString();
     App.log('handover', 'سجّلت تسليم "' + t.title + '" إلى ' + App.deptName(h.toDeptId), t.ownerId || t.id);
     App.save();
+    if (data.auto !== false) App.autoHandoff(t, h);
     return h;
   };
 
@@ -635,6 +636,78 @@
       '\nرد قصير ومباشر (٣ إلى ٦ أسطر) بالمصري، من واقع التسليم ده بس، ومتقولش إنك موديل أو إنك ذكاء اصطناعي. لو محتاج توضيح اسأل سؤال واحد بس.';
   };
 
+  /* ---------- automatic handoff between the eight ---------- */
+  App.AUTO_CHAIN_MAX = 5;
+
+  App.parseNextBlock = function (text) {
+    const raw = String(text || '');
+    const m = raw.match(/\[\[NEXT\]\]([\s\S]*?)(\[\[\/NEXT\]\]|$)/);
+    if (!m) return { found: false, next: '', why: '', clean: raw };
+    let next = '', why = '';
+    const body = String(m[1] || '').replace(/```(json)?/g, '').trim();
+    try {
+      const o = JSON.parse(body);
+      next = String(o.next || o['التالي'] || '').trim();
+      why = String(o.why || o['السبب'] || '').trim();
+    } catch (e) {
+      const nm = body.match(/"(?:next|التالي)"\s*:\s*"([^"]*)"/);
+      const wm = body.match(/"(?:why|السبب)"\s*:\s*"([^"]*)"/);
+      next = nm ? nm[1].trim() : '';
+      why = wm ? wm[1].trim() : '';
+    }
+    const clean = raw.replace(m[0], '').replace(/\n{3,}/g, '\n\n').trim();
+    return { found: true, next: next, why: why, clean: clean };
+  };
+
+  App.autoHandoff = function (t, h) {
+    if (!t || !h) return null;
+    const parsed = App.parseNextBlock(h.delivered);
+    if (!parsed.found) return null;
+    h.delivered = parsed.clean || h.delivered;
+    h.autoNext = parsed.next || '';
+    h.autoWhy = parsed.why || '';
+    const st = App.state.settings || (App.state.settings = {});
+    const from = App.person(h.fromPersonId) || {};
+    const wants = !!parsed.next && !/^(لا|لأ|لا احد|لا أحد|لا حاجة|لايوجد|لا يوجد|none|-)$/i.test(parsed.next.trim());
+    const team = App.workPeople();
+    const target = wants ? team.filter((p) => p.name === parsed.next || (parsed.next && (p.name.indexOf(parsed.next) >= 0 || parsed.next.indexOf(p.name) >= 0)))[0] : null;
+    const chain = t.autoChain || { rootId: t.id, depth: 0 };
+    const depth = (chain.depth || 0) + 1;
+    let stop = '';
+    if (st.autoHandoff === false) stop = 'التسليم التلقائي متوقف من الإعدادات — محتاج مراجعتك';
+    else if (!wants) stop = 'مفيش زميل مطلوب — محتاج مراجعتك';
+    else if (!target) stop = 'الاسم "' + parsed.next + '" مش من الثمانية — محتاج مراجعتك';
+    else if (target.id === (from.id || '')) stop = 'الموظف سمّى نفسه — محتاج مراجعتك';
+    else if (depth > App.AUTO_CHAIN_MAX) stop = 'السلسلة وصلت ' + App.AUTO_CHAIN_MAX + ' تحويلات — محتاج مراجعتك';
+    if (stop) {
+      h.autoNote = stop;
+      t.autoNote = stop;
+      if (t.status !== 'review') App.moveTask(t.id, 'review');
+      App.log('handover-stop', stop + ' — "' + t.title + '"', t.ownerId || t.id);
+      App.save();
+      return null;
+    }
+    const nt = App.addTask({
+      title: 'متابعة: ' + t.title,
+      project: t.project,
+      ownerId: target.id,
+      deptId: target.deptId,
+      due: App.isoOffset(3),
+      status: 'new',
+      output: t.output,
+      notes: 'مُحوّل تلقائيًا من تسليم ' + (from.name || 'زميل') + ' في مهمة "' + t.title + '".' +
+        (parsed.why ? '\nسبب التحويل: ' + parsed.why : '') +
+        '\n\nالتسليم السابق:\n' + String(h.delivered || '')
+    });
+    nt.autoChain = { rootId: chain.rootId || t.id, depth: depth };
+    t.forwards = t.forwards || [];
+    t.forwards.push({ handoverId: h.id, fromPersonId: h.fromPersonId, toPersonId: target.id, note: parsed.why || '', auto: true, newTaskId: nt.id, at: new Date().toISOString() });
+    h.autoNote = '';
+    App.log('handover-auto', 'حوّلت "' + t.title + '" تلقائيًا من ' + (from.name || 'زميل') + ' إلى ' + target.name + (parsed.why ? ' — ' + parsed.why : ''), target.id);
+    App.save();
+    return nt;
+  };
+
   App.geminiPrompt = function (person, task) {
     const resp = ((person && person.responsibilities) || []).join('، ');
     return [
@@ -646,11 +719,14 @@
       (task && task.project) ? 'المشروع: ' + task.project + '.' : '',
       (task && task.output) ? 'المخرج المطلوب: ' + task.output + '.' : '',
       'اكتب بالمصري، ومعاك مخرج محدد جاهز للاستخدام (نص إعلان، كابشن، سكريبت، أو خطة قصيرة بأرقام) — مش خطة عامة ولا أسئلة توضيحية.',
-      'لو ناقصك معلومة، افترض الأكثر منطقية واذكرها في سطر واحد، وابدأ مباشرة بالمخرج.'
+      'لو ناقصك معلومة، افترض الأكثر منطقية واذكرها في سطر واحد، وابدأ مباشرة بالمخرج.',
+      'وفي آخر ردك، بعد المخرج، ضيف سطر واحد بالظبط بالشكل ده ومفيش أي كلام بعده:',
+      '[[NEXT]]{"next":"اسم زميل واحد من الفريق أو لا","why":"سبب قصير في سطر"}',
+      'اختار زميل مختلف عنك، أو اكتب "لا" لو الشغل خلص ومحتاجش حد تاني.'
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09v';
+  App.BUILD = '2026-12-09w';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
