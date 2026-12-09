@@ -248,8 +248,9 @@
       (h.model ? '<p>الموديل اللي نفّذ: ' + esc(h.model) + '</p>' : '') +
       (h.note ? '<p>ملاحظة: ' + esc(h.note) + '</p>' : '') +
       '<div class="h-acts"><button class="btn btn-sm" data-dh-ask="' + esc(h.id) + '">ناقش</button>' +
-      '<button class="btn btn-sm" data-dh-fwd="' + esc(h.id) + '">حوّل</button></div>' +
-      ((d.forwards || []).filter((f) => f.handoverId === h.id).map((f) => '<p class="h-fwd">↪ اتحوّل إلى ' + esc(App.personName(f.toPersonId)) + ' (مهمة جديدة)</p>').join('')) +
+      '<details class="h-more"><summary>تحويل يدوي</summary><button class="btn btn-sm" data-dh-fwd="' + esc(h.id) + '">حوّل التسليم لزميل</button></details></div>' +
+      ((d.forwards || []).filter((f) => f.handoverId === h.id).map((f) => '<p class="h-fwd">↪ اتحوّل إلى ' + esc(App.personName(f.toPersonId)) + (f.auto ? ' تلقائيًا' : ' يدويًا') + (f.note ? ' — ' + esc(f.note) : '') + '</p>').join('')) +
+      (h.autoNote ? '<p class="h-fwd h-stop">' + esc(h.autoNote) + '</p>' : '') +
       '</div>').join('');
 
     const html =
@@ -539,8 +540,17 @@
                 '<div class="acts"><button class="btn btn-sm" data-edit-person="' + esc(p.id) + '">تعديل</button>' +
                 '<button class="btn btn-sm btn-danger" data-del-person="' + esc(p.id) + '">حذف</button></div></div>';
             }).join('') + '</div>';
-        })() + '</div>';
+        })() +
+        '<div class="set-auto"><label><input type="checkbox" id="setAutoHandoff"' + (App.state.settings.autoHandoff !== false ? ' checked' : '') + '> التسليم التلقائي بين الموظفين</label>' +
+        '<p class="sub" style="margin:4px 0 0">لما الموظف يرشّح زميل في آخر ردّه، بتتعمل للزميل مهمة جديدة تلقائيًا والتسليم بينزل معاها كمدخل. أقصى ٥ تحويلات في السلسلة الواحدة، وبعدها بيقف ويطلب مراجعتك.</p></div>' +
+        '</div>';
       $('#btnAddPerson').addEventListener('click', () => App.openPersonModal(null));
+      const autoSw = $('#setAutoHandoff');
+      if (autoSw) autoSw.addEventListener('change', () => {
+        App.state.settings.autoHandoff = !!autoSw.checked;
+        App.save();
+        App.toast(autoSw.checked ? 'التسليم التلقائي بين الموظفين شغال' : 'التسليم التلقائي اتوقف');
+      });
       $$('[data-edit-person]').forEach((b) => b.addEventListener('click', () => App.openPersonModal(b.getAttribute('data-edit-person'))));
       $$('[data-del-person]').forEach((b) => b.addEventListener('click', () => {
         const id = b.getAttribute('data-del-person');
