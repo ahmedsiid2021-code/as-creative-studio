@@ -385,8 +385,23 @@
     App.state.people.forEach((p) => { if (ids.length < 2 && ids.indexOf(p.id) < 0) ids.push(p.id); });
     return ids.slice(0, 4);
   };
+  App.busyLines = App.busyLines || {};
+  App.personLine = function (pid) {
+    if (App.busyLines[pid]) return App.busyLines[pid];
+    const p = App.person(pid);
+    let last = null;
+    (App.state.tasks || []).forEach((t) => (t.handovers || []).forEach((h) => {
+      if (h.fromPersonId === pid && (!last || String(h.at) > String(last.at))) last = { at: h.at, task: t.title };
+    }));
+    if (last) return 'سلّم: ' + String(last.task).slice(0, 20);
+    return p && p.role ? String(p.role).slice(0, 26) : (p ? (p.availability || '') : '');
+  };
   function officeMark(pid, on, label) {
-    try { if (App.Office3D && App.Office3D.setWorking) App.Office3D.setWorking(pid, on, label); } catch (e) {}
+    try {
+      if (on) App.busyLines[pid] = label || 'بيشتغل…'; else delete App.busyLines[pid];
+      if (App.Office3D && App.Office3D.setWorking) App.Office3D.setWorking(pid, on, label);
+      if (App.Office3D && App.Office3D.refreshStatus) App.Office3D.refreshStatus();
+    } catch (e) {}
   }
   function officeHandoff(a, b) {
     try { if (App.Office3D && App.Office3D.handoff) App.Office3D.handoff(a, b); } catch (e) {}
