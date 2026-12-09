@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12231f">
+<title>مكتب A.S. Creative Studio — مساحة عمل حيّة</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">AS</span>
+    <span class="brand-text">
+      <strong>مكتب A.S. Creative Studio</strong>
+      <small>مساحة عمل داخلية · نسخة ١</small>
+    </span>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="أقسام التطبيق">
+    <button class="tab is-active" data-view="office">المكتب</button>
+    <button class="tab" data-view="board">اللوحة</button>
+    <button class="tab" data-view="today">اليوم <span class="tab-badge" id="todayBadge" hidden>0</span></button>
+    <button class="tab" data-view="leads">العملاء المحتملون</button>
+    <button class="tab" data-view="settings">الإعدادات</button>
+  </nav>
+
+  <div class="topbar-actions">
+    <span class="save-state" id="saveState" title="حالة الحفظ المحلي">محفوظ</span>
+    <button class="btn btn-primary" id="btnQuickAdd">+ مهمة</button>
+  </div>
+</header>
+
+<div class="banner" id="sampleBanner" hidden>
+  <span><strong>بيانات تجريبية:</strong> الفريق والمهام أدناه أمثلة توضيحية وليست أشخاصًا حقيقيين. يمكنك تعديلها أو حذفها من الإعدادات.</span>
+  <span class="banner-actions">
+    <button class="btn btn-ghost btn-sm" id="btnBannerKeep">فهمت</button>
+    <button class="btn btn-ghost btn-sm" id="btnBannerWipe">حذف بيانات العينة</button>
+  </span>
+</div>
+
+<main id="main">
+
+  <!-- ===== المكتب ===== -->
+  <section class="view is-active" id="view-office" aria-label="المكتب">
+    <div class="office-shell">
+      <div class="stage" id="officeStage">
+        <canvas id="officeCanvas" aria-label="مشهد المكتب ثلاثي الأبعاد"></canvas>
+        <div class="stage-ui">
+          <div class="stage-tools">
+            <button class="icon-btn" id="camIn" title="تقريب" aria-label="تقريب">+</button>
+            <button class="icon-btn" id="camOut" title="إبعاد" aria-label="إبعاد">−</button>
+            <button class="icon-btn" id="camReset" title="إعادة الزاوية" aria-label="إعادة الزاوية">⟲</button>
+            <button class="icon-btn" id="camLabels" title="أسماء الفريق" aria-label="أسماء الفريق">أ</button>
+          </div>
+          <div class="stage-hint" id="officeHint">اسحب للدوران · مرّر للتكبير · اضغط على أي شخص لفتح بطاقته</div>
+          <div class="stage-legend" id="officeLegend"></div>
+        </div>
+        <div class="stage-fallback" id="officeFallback" hidden>
+          <div>
+            <h3>العرض ثلاثي الأبعاد غير متاح على هذا الجهاز</h3>
+            <p>كل شيء يعمل في عرض اللوحة ثنائي الأبعاد: الفريق، المهام، اليوم والإعدادات.</p>
+            <button class="btn btn-primary" data-goto="board">فتح عرض اللوحة</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="office-side" aria-label="تنقّل سريع">
+        <div class="side-block">
+          <h3>الأقسام</h3>
+          <ul class="navlist" id="deptNav"></ul>
+        </div>
+        <div class="side-block">
+          <h3>الفريق</h3>
+          <ul class="navlist" id="peopleNav"></ul>
+        </div>
+        <div class="side-block side-note">
+          <h3>ملاحظة صدق</h3>
+          <p id="honestyNote">الأشخاص في المكتب شخصيات عرض، وليست حسابات حقيقية ولا مساعدين متصلين. لا يرسل التطبيق رسائل ولا ينشر شيئًا.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== اللوحة ===== -->
+  <section class="view" id="view-board" aria-label="لوحة المهام">
+    <div class="view-head">
+      <div>
+        <h2>لوحة المهام</h2>
+        <p class="sub" id="boardSub">كل مهمة لها مالك تسليم واحد، حالة، ومخرج مطلوب.</p>
+      </div>
+      <div class="view-tools">
+        <select id="boardOwnerFilter" aria-label="تصفية حسب المسؤول"></select>
+        <select id="boardDeptFilter" aria-label="تصفية حسب القسم"></select>
+        <button class="btn btn-primary" id="btnNewTask">+ مهمة جديدة</button>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- ===== اليوم ===== -->
+  <section class="view" id="view-today" aria-label="لوحة اليوم">
+    <div class="view-head">
+      <div>
+        <h2>اليوم</h2>
+        <p class="sub" id="todaySub">ما تأخر، وما يستحق اليوم، وما ينتظر قرارك.</p>
+      </div>
+      <div class="view-tools">
+        <button class="btn btn-ghost" id="btnExportToday">تصدير نسخة</button>
+      </div>
+    </div>
+    <div class="today-grid" id="todayGrid"></div>
+  </section>
+
+  <!-- ===== العملاء المحتملون ===== -->
+  <section class="view" id="view-leads" aria-label="سجل العملاء المحتملين">
+    <div class="view-head">
+      <div>
+        <h2>سجل العملاء المحتملين</h2>
+        <p class="sub">المرحلة، آخر تواصل، والإجراء التالي بتاريخه.</p>
+      </div>
+      <div class="view-tools">
+        <button class="btn btn-primary" id="btnNewLead">+ عميل محتمل</button>
+      </div>
+    </div>
+    <div class="leads-wrap" id="leadsWrap"></div>
+  </section>
+
+  <!-- ===== الإعدادات ===== -->
+  <section class="view" id="view-settings" aria-label="الإعدادات">
+    <div class="view-head">
+      <div>
+        <h2>الإعدادات</h2>
+        <p class="sub">أنت المالك الوحيد لهذه المساحة: تضيف وتعدّل وتحذف، وتصدّر بياناتك.</p>
+      </div>
+    </div>
+    <div class="settings-tabs" id="settingsTabs">
+      <button class="chip is-active" data-stab="team">الفريق</button>
+      <button class="chip" data-stab="depts">الأقسام</button>
+      <button class="chip" data-stab="integrations">التكاملات</button>
+      <button class="chip" data-stab="data">البيانات</button>
+      <button class="chip" data-stab="about">حول</button>
+    </div>
+    <div id="settingsBody"></div>
+  </section>
+
+</main>
+
+<nav class="mobile-tabs" id="mobileTabs" aria-label="تنقل سريع">
+  <button class="mtab is-active" data-view="office"><span>🏢</span>المكتب</button>
+  <button class="mtab" data-view="board"><span>🗂️</span>اللوحة</button>
+  <button class="mtab" data-view="today"><span>⏰</span>اليوم</button>
+  <button class="mtab" data-view="leads"><span>🤝</span>العملاء</button>
+  <button class="mtab" data-view="settings"><span>⚙️</span>الإعدادات</button>
+</nav>
+
+<div class="drawer-scrim" id="drawerScrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="بطاقة الشخص" hidden></aside>
+
+<div class="modal-root" id="modalRoot" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="state.js"></script>
+<script src="office3d.js"></script>
+<script src="ui.js"></script>
+<script src="ui2.js"></script>
+<script src="main.js"></script>
+<script src="selftest.js"></script>
+</body>
+</html>
