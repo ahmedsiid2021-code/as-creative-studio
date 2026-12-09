@@ -487,7 +487,12 @@
         '<label class="lbl">مفتاح API</label>' +
         '<input id="gemKey" type="password" autocomplete="off" spellcheck="false" placeholder="' + (k ? 'محفوظ: ' + esc(App.maskKey(k)) + ' (اكتب مفتاح جديد للتغيير)' : 'الصق المفتاح هنا') + '" style="direction:ltr">' +
         '<label class="lbl" style="margin-top:10px">الموديل</label>' +
-        '<input id="gemModel" type="text" autocomplete="off" value="' + esc(App.geminiModel()) + '" style="direction:ltr">' +
+        (function () {
+          const cur = App.geminiModel(); const list = App.cachedModels();
+          if (!list.length) return '<input id="gemModel" type="text" autocomplete="off" value="' + esc(cur) + '" style="direction:ltr"><div class="sub" style="margin-top:4px">اضغط «اختبر الاتصال» وهيتعرض الموديلات المتاحة لمفتاحك.</div>';
+          const all = list.indexOf(cur) > -1 ? list : [cur].concat(list);
+          return '<select id="gemModel" style="direction:ltr">' + all.map((m) => '<option value="' + esc(m) + '"' + (m === cur ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>';
+        })() +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
         '<button class="btn btn-primary" id="gemSave">حفظ</button>' +
         '<button class="btn" id="gemTest">اختبر الاتصال</button>' +
@@ -506,15 +511,22 @@
         const st = $('#gemStatus');
         const v = $('#gemKey').value.trim();
         if (v) App.setGeminiKey(v);
-        App.setGeminiModel($('#gemModel').value.trim());
-        st.textContent = 'بنختبر الاتصال…';
+        const chosen = $('#gemModel').value.trim();
+        if (chosen) App.setGeminiModel(chosen);
+        st.textContent = 'بنجيب الموديلات المتاحة لمفتاحك…';
         try {
+          const list = await App.listGeminiModels();
+          if (!list.length) { st.textContent = '❌ المفتاح مقبول لكن مفيش موديلات بتدعم generateContent.'; return; }
+          if (list.indexOf(App.geminiModel()) < 0) App.setGeminiModel(App.pickGeminiModel(list));
+          st.textContent = 'اتلقى ' + list.length + ' موديل. بنجرّب ' + App.geminiModel() + '…';
           await App.geminiCall('رد بكلمة واحدة: تمام', { maxTokens: 64 });
-          st.textContent = '✅ الاتصال شغال. المفتاح مقبول والموديل ' + App.geminiModel() + ' رد.';
+          const msg = App.geminiSwitched ? ' الموديل القديم مكانش متاح فاتحوّل تلقائيًا (' + App.geminiSwitched + ').' : '';
+          App.renderSettings();
+          const st2 = $('#gemStatus');
+          if (st2) st2.textContent = '✅ الاتصال شغال. الموديل المحفوظ: ' + App.geminiModel() + '.' + msg;
         } catch (err) {
           st.textContent = '❌ ' + App.gemErrMsg(err);
         }
-        $('#gemKey').value = '';
       });
       return;
     }
