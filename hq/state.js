@@ -513,15 +513,23 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.geminiErrorText = function (status, body) {
+  App.BUILD = '2026-12-09b';
+  App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
-    if (status === 400 && /api[_ ]?key|api key not valid/.test(low)) return 'جيمناي رفض المفتاح (API key not valid). راجع المفتاح في الإعدادات ← جيمناي، وتأكد إنه مفعّل من Google AI Studio.';
-    if (status === 403) return 'جوجل رفضت الطلب (403). غالبًا المفتاح مش مفعّل للموديل ده أو محظور على المشروع.';
-    if (status === 429 || /quota|resource_exhausted/.test(low)) return 'حصة جيمناي خلصت دلوقتي (quota). استنى دقيقة أو جرّب موديل أخف زي gemini-2.5-flash-lite.';
-    if (status === 404) return 'اسم الموديل مش موجود. جرّب gemini-2.5-flash.';
-    if (status >= 500) return 'خدمة جيمناي مش متاحة دلوقتي (خطأ ' + status + ' من جوجل). جرّب بعد شوية.';
-    return 'جيمناي رجّع خطأ ' + status + ': ' + raw.slice(0, 160);
+    let gmsg = '';
+    try { gmsg = (body && body.error && body.error.message) || ''; } catch (e) {}
+    const detail = ' [' + (where || 'طلب جيمناي') + ' ← HTTP ' + status + (gmsg ? ': ' + String(gmsg).slice(0, 140) : '') + ']';
+    let m;
+    if (status === 400 && /api[_ ]?key|api key not valid/.test(low)) m = 'جيمناي رفض المفتاح (API key not valid). راجع المفتاح في الإعدادات ← جيمناي، وتأكد إنه مفعّل من Google AI Studio.';
+    else if (status === 403) m = 'جوجل رفضت الطلب (403). غالبًا المفتاح مش مفعّل للموديل ده أو محظور على المشروع.';
+    else if (status === 429 || /quota|resource_exhausted/.test(low)) m = 'حصة جيمناي خلصت دلوقتي (quota). استنى دقيقة أو جرّب موديل أخف.';
+    else if (status === 404) m = (where && where.indexOf('GET models') === 0)
+      ? 'جوجل ردّت 404 على طلب قائمة الموديلات.'
+      : 'الموديل المحدد مش متاح للمفتاح ده.';
+    else if (status >= 500) m = 'خدمة جيمناي مش متاحة دلوقتي (خطأ ' + status + ' من جوجل). جرّب بعد شوية.';
+    else m = 'جيمناي رجّع خطأ ' + status + '.';
+    return m + detail;
   };
 
   App.GEMINI_MODELS_STORE = 'as_studio_hq_gemini_models';
@@ -537,10 +545,10 @@
     } catch (err) { const e = new Error('network'); e.code = 'network'; throw e; }
     let data = null;
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data)); e.code = 'api'; e.status = res.status; throw e; }
+    if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data, 'GET models (قائمة الموديلات)')); e.code = 'api'; e.status = res.status; e.call = 'list'; throw e; }
     const list = ((data && data.models) || [])
       .filter((m) => (m.supportedGenerationMethods || []).indexOf('generateContent') > -1)
-      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .map((m) => String(m.name || m.baseModelId || '').replace(/^\/?models\//, '').trim())
       .filter(Boolean);
     try { localStorage.setItem(App.GEMINI_MODELS_STORE, JSON.stringify(list)); } catch (e) {}
     return list;
@@ -569,7 +577,7 @@
     } catch (err) { const e = new Error('network'); e.code = 'network'; throw e; }
     let data = null;
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data)); e.code = 'api'; e.status = res.status; throw e; }
+    if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data, 'generateContent للموديل ' + model)); e.code = 'api'; e.status = res.status; e.call = 'gen'; throw e; }
     const cand = data && data.candidates && data.candidates[0];
     const parts = (cand && (cand.parts || (cand.content && cand.content.parts))) || [];
     const out = parts.map((x) => x.text || '').join('\n').trim();
@@ -589,9 +597,11 @@
     } catch (err) {
       if (!(err.code === 'api' && err.status === 404)) throw err;
       let list = [];
-      try { list = await App.listGeminiModels(); } catch (e2) { throw err; }
+      try { list = await App.listGeminiModels(); } catch (e2) {
+        const e3 = new Error(err.message + ' — وبعدها فشل جلب قائمة الموديلات: ' + e2.message); e3.code = 'api'; e3.status = err.status; throw e3;
+      }
       const next = [App.pickGeminiModel(list)].concat(list).filter((m) => m && m !== first)[0];
-      if (!next) throw err;
+      if (!next) { const e4 = new Error(err.message + ' — وقائمة الموديلات اللي بتدعم generateContent فاضية.'); e4.code = 'api'; e4.status = 404; throw e4; }
       const out = await App.geminiRaw(next, text, maxTokens);
       App.setGeminiModel(next);
       App.geminiUsed = next;
