@@ -127,6 +127,9 @@
       ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب برسالة جاهزة — لا يُرسل شيئًا تلقائيًا" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a>' +
       '<button class="gem-run" data-gem-task="' + esc(t.id) + '" title="جيمناي ينفّذ المهمة ويوريك مسودة جوه التطبيق">✨ شغّلها بجيمناي</button>' +
       '<div class="gem-panel" data-gem-panel="' + esc(t.id) + '" hidden></div>' +
+      '<button class="chain-btn" data-chain-open="' + esc(t.id) + '" title="رتّب 2 إلى 4 أشخاص يسلّموا الشغل لبعض بجيمناي">🔗 سلسلة تسليم</button>' +
+      '<div class="gem-panel chain-panel" data-chain-panel="' + esc(t.id) + '"' + (App.chainView && App.chainView[t.id] ? '>' + App.chainView[t.id] : ' hidden>') + '</div>' +
+      chainLog(t) +
       '<div class="col-move"><select class="move-sel" data-task-id="' + esc(t.id) + '" aria-label="نقل المهمة">' +
       App.STATUSES.map((s) => '<option value="' + s.id + '"' + (s.id === t.status ? ' selected' : '') + '>نقل إلى: ' + esc(s.label) + '</option>').join('') +
       '</select></div></article>';
@@ -135,7 +138,7 @@
   function bindBoard() {
     $$('#board .tcard').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('select') || e.target.closest('a') || e.target.closest('button') || e.target.closest('.gem-panel')) return;
+        if (e.target.closest('select') || e.target.closest('a') || e.target.closest('button') || e.target.closest('.gem-panel') || e.target.closest('.chain-log')) return;
         App.openTaskModal(card.getAttribute('data-task'));
       });
       card.addEventListener('keydown', (e) => {
@@ -327,4 +330,312 @@
     App.renderAll();
     App.toast('اتحفظ كتسليم باسم ' + (owner.name || 'المسؤول') + '، والمهمة بقت بانتظار المراجعة');
   };
+
+  /* ---------- Handoff chain: 2-4 people, Gemini (or manual copy/paste) runs each step under that person's role ---------- */
+  App.chainView = App.chainView || {};
+  App.manual = App.manual || {};
+  App.chainRunning = false;
+  const CHAIN_NOTE = 'مسودة جوه التطبيق بس: مفيش أي إرسال لأي حد، والمفتاح محفوظ في متصفحك بس.';
+  const CHAIN_LIMIT = 'كل خطوة = طلب واحد لجيمناي على الأقل. الخطة المجانية ليها حد طلبات في الدقيقة وحد يومي، فلو ظهرت رسالة حصة استنى شوية وكمّل من آخر خطوة.';
+  const SUGGEST = {
+    'd-sales': ['d-sales', 'd-mkt', 'd-design'], 'd-design': ['d-design', 'd-mkt', 'd-sales'],
+    'd-mkt': ['d-mkt', 'd-design', 'd-ops'], 'd-ads': ['d-ads', 'd-mkt', 'd-fin'],
+    'd-ops': ['d-ops', 'd-mkt', 'd-fin'], 'd-hr': ['d-hr', 'd-ops'], 'd-fin': ['d-fin', 'd-ops']
+  };
+  const chainHs = (t) => (t.handovers || []).filter((h) => /^سلسلة تسليم/.test(h.note || ''));
+  const whenTxt = (at) => { try { return App.fmtWhen(at); } catch (e) { return ''; } };
+  const toName = (h) => (h.toPersonId ? App.personName(h.toPersonId) : 'مراجعتك');
+
+  App.suggestChain = function (t) {
+    const owner = App.person(t.ownerId);
+    const ids = owner ? [owner.id] : [];
+    (SUGGEST[t.deptId] || SUGGEST[owner && owner.deptId] || []).forEach((d) => {
+      const p = App.state.people.find((x) => x.deptId === d && ids.indexOf(x.id) < 0);
+      if (p && ids.length < 3) ids.push(p.id);
+    });
+    App.state.people.forEach((p) => { if (ids.length < 2 && ids.indexOf(p.id) < 0) ids.push(p.id); });
+    return ids.slice(0, 4);
+  };
+  function officeMark(pid, on, label) {
+    try { if (App.Office3D && App.Office3D.setWorking) App.Office3D.setWorking(pid, on, label); } catch (e) {}
+  }
+  function officeHandoff(a, b) {
+    try { if (App.Office3D && App.Office3D.handoff) App.Office3D.handoff(a, b); } catch (e) {}
+  }
+  App.officeMark = officeMark;
+  App.officeHandoff = officeHandoff;
+  function chainSetView(taskId, html) {
+    if (html) App.chainView[taskId] = html; else delete App.chainView[taskId];
+    const panel = document.querySelector('[data-chain-panel="' + taskId + '"]');
+    if (!panel) return;
+    panel.hidden = !html;
+    panel.innerHTML = html || '';
+  }
+  function chainMsgHtml(h) {
+    return '<div class="chain-msg"><b>' + esc(App.personName(h.fromPersonId)) + ' ← ' + esc(toName(h)) + '</b> <small>· ' + esc(whenTxt(h.at)) + '</small><div>' + esc(h.delivered).replace(/\n/g, '<br>') + '</div></div>';
+  }
+  function ownerCtl(id) {
+    return '<div class="owner-ctl"><button class="btn btn-primary btn-sm" data-own="approve" data-own-task="' + esc(id) + '">اعتماد نهائي</button>' +
+      '<button class="btn btn-sm" data-own="revise" data-own-task="' + esc(id) + '">طلب تعديل</button>' +
+      '<button class="btn btn-sm btn-danger" data-own="reject" data-own-task="' + esc(id) + '">رفض</button></div>';
+  }
+  function resumable(t) {
+    const cr = t.chainRun;
+    return !!(cr && cr.status !== 'done' && cr.next < cr.ids.length && !App.chainRunning && !App.manual[t.id]);
+  }
+  function chainLog(t) {
+    const hs = chainHs(t);
+    let html = '';
+    if (hs.length) {
+      const last = hs[hs.length - 1];
+      html += '<details class="chain-log"><summary>🔗 آخر تسليم: ' + esc(App.personName(last.fromPersonId)) + ' ← ' + esc(toName(last)) + ' · ' + esc(whenTxt(last.at)) + ' (' + hs.length + ')</summary>' +
+        hs.map(chainMsgHtml).join('') + '</details>' +
+        '<button class="chain-btn" data-mr-open="' + esc(t.id) + '">🏛 غرفة الاجتماع</button>';
+    }
+    if (resumable(t)) {
+      const cr = t.chainRun;
+      html += '<div class="chain-resume">' + (cr.next ? 'السلسلة وقفت قبل الخطوة ' + (cr.next + 1) + ' من ' + cr.ids.length + ' (' + esc(App.personName(cr.ids[cr.next])) + '). اللي خلص متحفوظ.' : 'السلسلة ما قدرتش تبدأ. جرّب تاني أو استخدم الوضع اليدوي.') +
+        '<div class="gem-actions"><button class="btn btn-primary btn-sm" data-chain-resume="' + esc(t.id) + '">' + (cr.next ? 'كمّل من الخطوة ' + (cr.next + 1) : 'أعد المحاولة') + '</button>' +
+        '<button class="btn btn-sm" data-chain-resume-manual="' + esc(t.id) + '">كمّل يدويًا</button></div></div>';
+    }
+    if (t.status === 'review' && hs.length) html += ownerCtl(t.id);
+    return html;
+  }
+  function chainPickerHtml(t, ids) {
+    const slot = (i) => '<label class="chain-slot"><span>' + (i + 1) + '</span><select data-chain-slot="' + i + '">' +
+      (i >= 2 ? '<option value="">— بدون —</option>' : '') +
+      App.state.people.map((p) => '<option value="' + esc(p.id) + '"' + (ids[i] === p.id ? ' selected' : '') + '>' + esc(p.name) + ' · ' + esc(p.role || '') + '</option>').join('') + '</select></label>';
+    return '<div class="gem-head"><b>🔗 سلسلة تسليم</b><span class="gem-x" role="button" tabindex="0" data-chain-close="' + esc(t.id) + '" aria-label="إغلاق">×</span></div>' +
+      '<p class="gem-note" style="margin:0 0 6px">رتّب من 2 إلى 4 أشخاص. الأول يشتغل على المهمة، وكل واحد بعده بياخد شغل اللي قبله ويكمّله أو يراجعه من دوره. الترتيب المقترح من الأدوار.</p>' +
+      [0, 1, 2, 3].map(slot).join('') +
+      '<div class="gem-actions"><button class="btn btn-primary btn-sm" data-chain-run="' + esc(t.id) + '">شغّل السلسلة</button>' +
+      '<button class="btn btn-sm" data-chain-manual="' + esc(t.id) + '">يدوي (من غير مفتاح)</button>' +
+      '<button class="btn btn-sm" data-chain-suggest="' + esc(t.id) + '">اقتراح من الأدوار</button>' +
+      '<button class="btn btn-sm" data-chain-close="' + esc(t.id) + '">إغلاق</button></div>' +
+      '<p class="gem-note">' + CHAIN_LIMIT + '</p><p class="gem-note">الوضع اليدوي: بتنسخ البرومبت لـ ChatGPT وتلزق الرد، من غير مفتاح.</p><p class="gem-note">' + CHAIN_NOTE + '</p>';
+  }
+  function chainReadIds(taskId) {
+    const panel = document.querySelector('[data-chain-panel="' + taskId + '"]');
+    const ids = [];
+    panel.querySelectorAll('[data-chain-slot]').forEach((s) => { if (s.value && ids.indexOf(s.value) < 0) ids.push(s.value); });
+    return ids;
+  }
+  App.geminiChainPrompt = function (person, task, prev, prevText, next) {
+    let p = App.geminiPrompt(person, task);
+    if (prev) {
+      p += '\n\nالشغل وصلك من ' + prev.name + ' (' + (prev.role || '') + ') وده اللي سلّمه لك:\n-----\n' + String(prevText).slice(0, 5000) + '\n-----\n' +
+        'دورك دلوقتي: كمّل أو راجع أو حسّن الشغل ده من زاوية دورك (' + (person.role || '') + ')، ورجّع النسخة المحسّنة كاملة وجاهزة، مش تعليقات عليها.';
+    } else if (task.revisionNote) {
+      p += '\n\nصاحب الاستوديو راجع النسخة اللي فاتت وطلب التعديل ده: ' + task.revisionNote;
+    }
+    p += '\nابدأ ردك بسطر واحد قصير عنوانه «رسالة لـ' + (next ? next.name : 'المراجعة') + ':» تقول فيه إيه اللي عملته وإيه المطلوب بعد كده، وبعده المخرج كامل.';
+    return p;
+  };
+
+  function commitStep(taskId, ids, i, text, runId) {
+    const t = App.task(taskId);
+    const n = ids.length;
+    const person = App.person(ids[i]);
+    const next = i < n - 1 ? App.person(ids[i + 1]) : null;
+    let h;
+    if (next) h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: next.id, fromDeptId: person.deptId, toDeptId: next.deptId, nextOwnerId: next.id, delivered: text, note: 'سلسلة تسليم ' + (i + 1) + '/' + n });
+    else h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: '', fromDeptId: person.deptId, toDeptId: person.deptId, nextOwnerId: '', delivered: text, note: 'سلسلة تسليم ' + n + '/' + n + ' — النتيجة النهائية بانتظار مراجعتك' });
+    if (h) h.runId = runId;
+    if (!next) App.moveTask(taskId, 'review');
+    t.chainRun = { runId: runId, ids: ids, next: i + 1, lastText: text, status: next ? 'running' : 'done' };
+    App.save();
+  }
+  function doneHtml(t, runId) {
+    return chainHs(t).filter((h) => h.runId === runId).map(chainMsgHtml).join('');
+  }
+  function chainHead(ids) { return '<div class="gem-head"><b>🔗 سلسلة تسليم: ' + ids.map((i) => esc(App.personName(i))).join(' ← ') + '</b></div>'; }
+  function chainFinished(taskId, ids, runId, extra) {
+    const t = App.task(taskId);
+    chainSetView(taskId, chainHead(ids) + doneHtml(t, runId) +
+      '<div class="gem-body" style="color:#12695a"><b>خلصت السلسلة.</b> المهمة بقت «بانتظار المراجعة» والنتيجة النهائية في سجل التسليم' + (extra || '') + '.</div>' +
+      ownerCtl(taskId) +
+      '<div class="gem-actions"><button class="btn btn-sm" data-chain-refresh="' + esc(taskId) + '">تحديث اللوحة</button></div>' +
+      '<p class="gem-note">' + CHAIN_NOTE + '</p>');
+    App.toast('خلصت سلسلة التسليم، والمهمة بانتظار مراجعتك');
+  }
+  function startRun(taskId, ids, resume) {
+    const t = App.task(taskId);
+    if (resume && t.chainRun && t.chainRun.status !== 'done') {
+      return { ids: t.chainRun.ids, start: t.chainRun.next, prevText: t.chainRun.lastText, runId: t.chainRun.runId };
+    }
+    const runId = App.uid('run');
+    const first = App.person(ids[0]);
+    App.updateTask(taskId, { ownerId: ids[0], deptId: first.deptId || t.deptId });
+    if (t.status === 'new') App.moveTask(taskId, 'progress');
+    t.chainRun = { runId: runId, ids: ids, next: 0, lastText: '', status: 'running' };
+    App.save();
+    return { ids: ids, start: 0, prevText: '', runId: runId };
+  }
+
+  App.runChain = async function (taskId, idsIn, resume) {
+    if (App.chainRunning) return;
+    const t = App.task(taskId);
+    if (!t || (!resume && idsIn.length < 2)) return;
+    const r = startRun(taskId, idsIn, resume);
+    const ids = r.ids, n = ids.length;
+    App.chainRunning = true;
+    let prevText = r.prevText;
+    let prev = r.start > 0 ? App.person(ids[r.start - 1]) : null;
+    const view = (progress, err) => chainSetView(taskId, chainHead(ids) + doneHtml(t, r.runId) +
+      (progress ? '<div class="gem-body gem-loading"><span class="gem-spin" aria-hidden="true"></span> ' + esc(progress) + '</div>' : '') +
+      (err ? '<div class="gem-body gem-err">' + esc(err) + '</div><div class="gem-actions"><button class="btn btn-primary btn-sm" data-chain-resume="' + esc(taskId) + '">كمّل من آخر خطوة</button><button class="btn btn-sm" data-chain-resume-manual="' + esc(taskId) + '">كمّل يدويًا</button><button class="btn btn-sm" data-chain-refresh="' + esc(taskId) + '">تحديث اللوحة</button></div>' : '') +
+      '<p class="gem-note">' + CHAIN_NOTE + '</p>');
+    try {
+      for (let i = r.start; i < n; i++) {
+        const person = App.person(ids[i]);
+        const next = i < n - 1 ? App.person(ids[i + 1]) : null;
+        const label = (i + 1) + ' من ' + n + ': ' + person.name;
+        view(label + ' بيشتغل…');
+        officeMark(person.id, true, (i + 1) + ' من ' + n + ' · بيشتغل…');
+        let text;
+        try {
+          text = await App.geminiCall(App.geminiChainPrompt(person, t, prev, prevText, next), { maxTokens: 1500, onStatus: (m) => view(label + ' — ' + m) });
+        } catch (err) {
+          officeMark(person.id, false);
+          t.chainRun = Object.assign({}, t.chainRun, { status: 'stopped' });
+          App.save();
+          view('', 'وقفت عند الخطوة ' + (i + 1) + ' من ' + n + ' (' + person.name + '). ' + (i ? 'الخطوات اللي خلصت (' + i + ') متحفوظة، ومش هتضيع. ' : '') + App.gemErrMsg(err));
+          App.chainRunning = false;
+          return;
+        }
+        commitStep(taskId, ids, i, text, r.runId);
+        officeMark(person.id, false);
+        if (next) { officeHandoff(person.id, next.id); officeMark(next.id, true, (i + 2) + ' من ' + n + ' · بيستلم…'); }
+        prev = person; prevText = text;
+      }
+      App.chainRunning = false;
+      chainFinished(taskId, ids, r.runId, App.geminiSwitched ? ' (آخر خطوة اشتغلت بموديل ' + esc(App.geminiUsed) + ')' : '');
+    } catch (err) {
+      App.chainRunning = false;
+      chainSetView(taskId, chainHead(ids) + doneHtml(t, r.runId) + '<div class="gem-body gem-err">حصل خطأ غير متوقع: ' + esc(err && err.message) + '</div>');
+    }
+  };
+
+  /* manual mode: copy the prompt to ChatGPT, paste the answer back */
+  function manualView(taskId, warn) {
+    const m = App.manual[taskId]; if (!m) return;
+    const t = App.task(taskId);
+    const ids = m.ids, n = ids.length, i = m.i;
+    const person = App.person(ids[i]);
+    const prev = i > 0 ? App.person(ids[i - 1]) : null;
+    const next = i < n - 1 ? App.person(ids[i + 1]) : null;
+    const prompt = App.geminiChainPrompt(person, t, prev, m.prevText, next);
+    chainSetView(taskId, chainHead(ids) + doneHtml(t, m.runId) +
+      '<div class="gem-body"><b>يدوي · ' + (i + 1) + ' من ' + n + ': ' + esc(person.name) + '</b><br>1) انسخ البرومبت ودّيه لـ ChatGPT. 2) الزق رده هنا.</div>' +
+      '<textarea class="chain-ta" readonly data-chain-prompt rows="4">' + esc(prompt) + '</textarea>' +
+      '<div class="gem-actions"><button class="btn btn-sm" data-chain-copy="' + esc(taskId) + '">انسخ البرومبت</button></div>' +
+      '<textarea class="chain-ta" data-chain-paste-text rows="5" placeholder="الزق النتيجة هنا"></textarea>' +
+      (warn ? '<div class="gem-body gem-err">' + esc(warn) + '</div>' : '') +
+      '<div class="gem-actions"><button class="btn btn-primary btn-sm" data-chain-paste="' + esc(taskId) + '">الزق النتيجة واعتمد الخطوة</button>' +
+      '<button class="btn btn-sm" data-chain-manual-stop="' + esc(taskId) + '">وقّف</button></div>' +
+      '<p class="gem-note">' + CHAIN_NOTE + '</p>');
+  }
+  function startManual(taskId, ids, resume) {
+    if (App.chainRunning) return;
+    const r = startRun(taskId, ids, resume);
+    App.manual[taskId] = { ids: r.ids, i: r.start, prevText: r.prevText, runId: r.runId };
+    manualView(taskId);
+  }
+
+  /* meeting room: the whole chain for one task */
+  function closeMR() { const o = document.querySelector('.mr-overlay'); if (o) o.remove(); }
+  function openMeetingRoom(id) {
+    const t = App.task(id); if (!t) return;
+    closeMR();
+    const hs = chainHs(t);
+    const st = App.statusLabel(t.status);
+    const rl = (t.reviewLog || []).map((x) => '<li><b>' + esc({ approve: 'اعتماد نهائي', revise: 'طلب تعديل', reject: 'رفض' }[x.decision] || x.decision) + '</b> · ' + esc(whenTxt(x.at)) + (x.note ? ': ' + esc(x.note) : '') + '</li>').join('');
+    const o = document.createElement('div');
+    o.className = 'mr-overlay';
+    o.innerHTML = '<div class="mr-card" role="dialog" aria-label="غرفة الاجتماع">' +
+      '<div class="gem-head"><b>🏛 غرفة الاجتماع</b><span class="gem-x" role="button" tabindex="0" data-mr-close aria-label="إغلاق">×</span></div>' +
+      '<h4 style="margin:2px 0 4px">' + esc(t.title) + '</h4><div class="sub" style="margin-bottom:8px">الحالة: ' + esc(st) + ' · المسؤول الحالي: ' + esc(App.personName(t.ownerId)) + '</div>' +
+      (hs.length ? hs.map((h, i) => '<div class="mr-step"><div class="mr-n">' + (i + 1) + '</div><div class="mr-b"><b>' + esc(App.personName(h.fromPersonId)) + ' ← ' + esc(toName(h)) + '</b> <small>· ' + esc((App.person(h.fromPersonId) || {}).role || '') + ' · ' + esc(whenTxt(h.at)) + '</small><div class="mr-t">' + esc(h.delivered).replace(/\n/g, '<br>') + '</div></div></div>').join('') : '<p class="sub">لسه مفيش سلسلة تسليم على المهمة دي.</p>') +
+      (rl ? '<h4 style="margin:10px 0 4px">قرارات المراجعة</h4><ul class="sub">' + rl + '</ul>' : '') +
+      (t.status === 'review' && hs.length ? ownerCtl(id) : '') +
+      '<p class="gem-note">' + CHAIN_NOTE + '</p></div>';
+    document.body.appendChild(o);
+  }
+
+  function ownerAction(id, kind) {
+    const t = App.task(id); if (!t) return;
+    let note = '';
+    if (kind !== 'approve') {
+      const r = window.prompt(kind === 'revise' ? 'إيه التعديل المطلوب؟ (هيتضاف لتعليمات أول واحد في السلسلة)' : 'سبب الرفض (اختياري):', '');
+      if (r === null) return;
+      note = String(r).trim();
+    }
+    t.reviewLog = t.reviewLog || [];
+    t.reviewLog.push({ decision: kind, note: note, at: new Date().toISOString() });
+    if (kind === 'approve') { t.revisionNote = ''; App.moveTask(id, 'done'); }
+    else if (kind === 'revise') { t.revisionNote = note; t.chainRun = null; App.moveTask(id, 'progress'); }
+    else { t.chainRun = null; t.revisionNote = ''; App.moveTask(id, 'new'); }
+    App.save();
+    closeMR();
+    delete App.chainView[id];
+    App.renderAll();
+    App.toast(kind === 'approve' ? 'اتعتمدت المهمة نهائيًا' : kind === 'revise' ? 'اتسجّل طلب التعديل، وشغّل السلسلة تاني' : 'اترفضت المهمة ورجعت لـ«جديدة»');
+  }
+
+  document.addEventListener('click', (e) => {
+    const g = (sel) => e.target.closest(sel);
+    let b;
+    if ((b = g('[data-chain-open]'))) {
+      e.stopPropagation();
+      const id = b.getAttribute('data-chain-open'); const t = App.task(id);
+      if (t && !App.chainRunning) chainSetView(id, chainPickerHtml(t, App.suggestChain(t)));
+    } else if ((b = g('[data-chain-suggest]'))) {
+      const id = b.getAttribute('data-chain-suggest'); const t = App.task(id);
+      if (t) chainSetView(id, chainPickerHtml(t, App.suggestChain(t)));
+    } else if ((b = g('[data-chain-close]'))) {
+      if (!App.chainRunning) chainSetView(b.getAttribute('data-chain-close'), null);
+    } else if ((b = g('[data-chain-refresh]'))) {
+      const id = b.getAttribute('data-chain-refresh'); delete App.chainView[id]; delete App.manual[id]; App.renderAll();
+    } else if ((b = g('[data-chain-run]')) || (b = g('[data-chain-manual]'))) {
+      const manual = b.hasAttribute('data-chain-manual');
+      const id = b.getAttribute(manual ? 'data-chain-manual' : 'data-chain-run');
+      const ids = chainReadIds(id);
+      const panel = document.querySelector('[data-chain-panel="' + id + '"]');
+      if (ids.length < 2) {
+        let w = panel.querySelector('.chain-warn');
+        if (!w) { w = document.createElement('div'); w.className = 'gem-body gem-err chain-warn'; panel.insertBefore(w, panel.querySelector('.gem-actions')); }
+        w.textContent = 'اختار شخصين مختلفين على الأقل (من 2 إلى 4).';
+        return;
+      }
+      if (manual) startManual(id, ids, false); else App.runChain(id, ids, false);
+    } else if ((b = g('[data-chain-resume]'))) {
+      App.runChain(b.getAttribute('data-chain-resume'), [], true);
+    } else if ((b = g('[data-chain-resume-manual]'))) {
+      startManual(b.getAttribute('data-chain-resume-manual'), [], true);
+    } else if ((b = g('[data-chain-copy]'))) {
+      const id = b.getAttribute('data-chain-copy');
+      const ta = document.querySelector('[data-chain-panel="' + id + '"] [data-chain-prompt]');
+      const txt = ta ? ta.value : '';
+      const ok = () => App.toast('اتنسخ البرومبت');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => { ta.select(); document.execCommand('copy'); ok(); });
+      else if (ta) { ta.select(); document.execCommand('copy'); ok(); }
+    } else if ((b = g('[data-chain-paste]'))) {
+      const id = b.getAttribute('data-chain-paste');
+      const m = App.manual[id]; if (!m) return;
+      const ta = document.querySelector('[data-chain-panel="' + id + '"] [data-chain-paste-text]');
+      const text = ta ? ta.value.trim() : '';
+      if (text.length < 5) { manualView(id, 'الزق نتيجة الأول (على الأقل كام كلمة).'); return; }
+      commitStep(id, m.ids, m.i, text, m.runId);
+      if (m.i >= m.ids.length - 1) { delete App.manual[id]; chainFinished(id, m.ids, m.runId, ' (يدوي)'); }
+      else { m.i += 1; m.prevText = text; manualView(id); }
+    } else if ((b = g('[data-chain-manual-stop]'))) {
+      const id = b.getAttribute('data-chain-manual-stop'); delete App.manual[id]; delete App.chainView[id]; App.renderAll();
+    } else if ((b = g('[data-mr-open]'))) {
+      e.stopPropagation(); openMeetingRoom(b.getAttribute('data-mr-open'));
+    } else if (g('[data-mr-close]') || (e.target.classList && e.target.classList.contains('mr-overlay'))) {
+      closeMR();
+    } else if ((b = g('[data-own]'))) {
+      e.stopPropagation(); ownerAction(b.getAttribute('data-own-task'), b.getAttribute('data-own'));
+    }
+  });
 })();
