@@ -22,6 +22,9 @@
   const clock = { t: 0 };
   let fxItems = [];
   const workMarks = {};
+  let tagLayer = null;
+  const tagEls = new Map();
+  let frameNo = 0, tagMeasureTick = 0;
 
   const COL = {
     floor: '#e6ddcb', floorLine: '#d7ccb6', wall: '#ded4c1', base: '#c3b9a5',
@@ -106,6 +109,97 @@
       x.fillText(sub, 256, 104, 466);
     }
     return ctex(c);
+  }
+
+  /* ---------- permanent name tags (HTML overlay: crisp at any zoom) ---------- */
+  function ensureTagLayer() {
+    const host = canvas && canvas.parentNode;
+    if (!host) return null;
+    if (tagLayer && tagLayer.isConnected && tagLayer.parentNode === host) return tagLayer;
+    tagLayer = host.querySelector('.stage-tags');
+    if (!tagLayer) {
+      tagLayer = document.createElement('div');
+      tagLayer.className = 'stage-tags';
+      const ui = host.querySelector('.stage-ui');
+      host.insertBefore(tagLayer, ui || null);
+    }
+    return tagLayer;
+  }
+
+  function measureTags() {
+    tagEls.forEach((el) => {
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (w && h) { el._w = w; el._h = h; }
+    });
+  }
+
+  function buildTags() {
+    const layer = ensureTagLayer();
+    if (!layer) return;
+    tagEls.forEach((el) => el.remove());
+    tagEls.clear();
+    (App.state.people || []).forEach((p) => {
+      const el = document.createElement('div');
+      el.className = 'o3d-tag';
+      el.style.setProperty('--tag', (App.dept(p.deptId) || {}).color || '#12695a');
+      const b = document.createElement('b');
+      b.textContent = p.name;
+      const s = document.createElement('span');
+      s.textContent = (App.personLine ? App.personLine(p.id) : '') || '';
+      el.appendChild(b);
+      el.appendChild(s);
+      el.addEventListener('click', () => { if (App.openPersonCard) App.openPersonCard(p.id); });
+      layer.appendChild(el);
+      tagEls.set(p.id, el);
+    });
+    measureTags();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureTags).catch(() => {});
+    updateTags();
+  }
+
+  // keeps every tag over its own head and stops tags covering each other
+  function updateTags() {
+    if (!tagLayer || !camera || !canvas) return;
+    const W = canvas.clientWidth || 0, H = canvas.clientHeight || 0;
+    if (!W || !H) return;
+    const items = [];
+    personGroups.forEach((g) => {
+      const el = tagEls.get(g.userData.personId);
+      if (!el) return;
+      const v = new THREE.Vector3();
+      g.getWorldPosition(v);
+      v.y += 1.6;
+      v.project(camera);
+      if (v.z > 1) { el.style.visibility = 'hidden'; return; }
+      el.style.visibility = '';
+      items.push({ el: el, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H });
+    });
+    const narrow = W < 520;
+    const padTop = narrow ? 58 : 10;
+    const padBottom = narrow ? 10 : 8;
+    if (tagMeasureTick++ % 40 === 0) measureTags();
+    const placed = [];
+    items.sort((a, b) => a.y - b.y);
+    items.forEach((it) => {
+      const el = it.el;
+      if (!el._w || !el._h) { el._w = el.offsetWidth || 88; el._h = el.offsetHeight || 26; }
+      const w = el._w, h = el._h;
+      let cx = Math.min(Math.max(it.x, w / 2 + 3), Math.max(w / 2 + 3, W - w / 2 - 3));
+      const hit = (y) => placed.some((r) => Math.abs(r.cx - cx) < (r.w + w) / 2 + 2 && Math.abs(r.cy - y) < (r.h + h) / 2 + 1);
+      let cy = it.y - h / 2 - 2;
+      let guard = 0;
+      while (hit(cy) && guard++ < 16) cy -= h + 2;
+      if (cy - h / 2 < padTop) {
+        cy = it.y - h / 2 - 2;
+        let g2 = 0;
+        while (hit(cy) && g2++ < 12) cy += h + 2;
+      }
+      cy = Math.min(Math.max(cy, padTop + h / 2), Math.max(padTop + h / 2, H - padBottom - h / 2));
+      // keep clear of the zoom buttons stacked on the inline-end edge
+      if (narrow && cy - h / 2 < 214 && cx + w / 2 > W - 54) cx = Math.max(w / 2 + 3, W - 54 - w / 2);
+      placed.push({ cx: cx, cy: cy, w: w, h: h });
+      el.style.transform = 'translate(' + Math.round(cx) + 'px,' + Math.round(cy) + 'px) translate(-50%,-50%)';
+    });
   }
 
   function signTexture() {
@@ -478,7 +572,7 @@
       // label sprite
       const sub = (App.personLine ? App.personLine(p.id) : '') || '';
       const tex = labelTexture(p.name, dept.color || '#12695a', sub);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, opacity: 0 }));
       sprite.scale.set(sub ? 1.85 : 1.7, sub ? 0.64 : 0.42, 1);
       sprite.position.set(slot.x, sub ? 1.98 : 1.82, slot.z - 0.78);
       sprite.userData.color = dept.color || '#12695a';
@@ -486,8 +580,8 @@
       sprite.userData.personId = p.id;
       scene.add(sprite);
       labelSprites.push(sprite);
-      pickables.push(sprite);
     });
+    buildTags();
   }
 
   function availColor(a) {
@@ -528,6 +622,7 @@
     renderer.setSize(w, h, false);
     updateFrustum();
     applyCamera();
+    updateTags();
     renderer.render(scene, camera);
   }
 
@@ -652,6 +747,8 @@
         }
       }
     }
+    frameNo = (frameNo + 1) % 3;
+    if (frameNo === 0) updateTags();
     renderer.render(scene, camera);
   }
 
@@ -702,6 +799,7 @@
   O.setLabels = function (on) {
     labelsOn = !!on;
     labelSprites.forEach((s) => { s.visible = labelsOn; });
+    if (tagLayer) tagLayer.style.display = labelsOn ? '' : 'none';
   };
   O.zoom = function (dir) {
     cam.fit = Math.max(0.5, Math.min(1.9, cam.fit * (dir > 0 ? 0.86 : 1.16)));
@@ -834,21 +932,19 @@
     fxItems.push({ kind: 'fly', mesh: paper, from: a.position.clone(), to: b.position.clone(), t: 0, dur: 1.1, cb: cb });
   };
   O.refreshStatus = function () {
-    if (!scene || !labelSprites.length) return;
-    labelSprites.forEach((sp) => {
-      const pid = sp.userData.personId;
-      const p = App.person(pid);
-      if (!p) return;
-      const sub = (App.personLine ? App.personLine(pid) : '') || '';
-      if (sub === sp.userData.sub) return;
-      sp.userData.sub = sub;
-      const old = sp.material.map;
-      sp.material.map = labelTexture(p.name, sp.userData.color || '#12695a', sub);
-      sp.material.needsUpdate = true;
-      if (old && old.dispose) old.dispose();
-      sp.scale.set(sub ? 1.85 : 1.7, sub ? 0.64 : 0.42, 1);
-      sp.position.y = sub ? 1.98 : 1.82;
+    if (!scene) return;
+    (App.state.people || []).forEach((p) => {
+      const el = tagEls.get(p.id);
+      if (!el) return;
+      const sub = (App.personLine ? App.personLine(p.id) : '') || '';
+      const s = el.querySelector('span');
+      if (s && s.textContent !== sub) {
+        s.textContent = sub;
+        el._w = el.offsetWidth || el._w;
+        el._h = el.offsetHeight || el._h;
+      }
     });
+    updateTags();
   };
   O.isReady = () => !!renderer;
   O.screenPos = function (pid) {
