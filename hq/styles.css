@@ -412,6 +412,20 @@ table.leads td input,table.leads td select{font-size:12.5px;padding:6px 8px;bord
 .dchip small{font-size:10.5px;color:var(--muted)}
 .dchip.is-on{border-color:#12695a;background:rgba(18,105,90,.08)}
 @media (max-width:560px){ .dc-grid{grid-template-columns:1fr} }
+/* phones: taller scene, one-line labels, service staff as dots */
+@media (max-width:560px){
+  .stage{aspect-ratio:auto;height:min(64vh,560px);min-height:400px}
+  .o3d-tag{max-width:106px;padding:2px 6px;border-radius:8px}
+  .o3d-tag b{font-size:10.5px}
+  .o3d-tag span{display:none}
+  .o3d-tag.is-staff{
+    width:13px;height:13px;min-width:13px;max-width:13px;padding:0;
+    border-radius:50%;border:2px solid #fff;border-inline-start:2px solid #fff;
+    background:var(--tag,#12695a);box-shadow:0 1px 4px rgba(18,35,31,.35);
+  }
+  .o3d-tag.is-staff b,.o3d-tag.is-staff span{display:none}
+  .o3d-room{font-size:9px;padding:1px 6px}
+}
 
 /* privacy bar: public page + local-only storage, always visible next to export/import */
 .privbar{
