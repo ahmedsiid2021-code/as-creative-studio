@@ -272,7 +272,7 @@
   function gemClose(panel) { panel.hidden = true; panel.innerHTML = ''; }
   App.gemErrMsg = function (err) {
     if (err.code === 'no-key') return 'مفيش مفتاح جيمناي محفوظ. افتح الإعدادات ← جيمناي، حطّ المفتاح، وبعدها جرّب تاني.';
-    if (err.code === 'network') return 'المتصفح مش قادر يوصل لجيمناي (الشبكة أو مانع إعلانات بيمنع الاتصال). جرّب شبكة تانية أو اقفل المانع، وبعدها جرّب تاني.';
+    if (err.code === 'network') return App.errText(err) + ' جرّب تاني بعد شوية.';
     return err.message;
   };
 
