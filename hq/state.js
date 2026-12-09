@@ -513,7 +513,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09b';
+  App.BUILD = '2026-12-09c';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -565,16 +565,24 @@
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
       ':generateContent?key=' + encodeURIComponent(key);
     let res;
+    const ctl = new AbortController();
+    const tmo = setTimeout(() => ctl.abort(), 45000);
     try {
       res = await fetch(url, {
         method: 'POST',
+        signal: ctl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: text }] }],
           generationConfig: { temperature: 0.7, maxOutputTokens: maxTokens || 1400 }
         })
       });
-    } catch (err) { const e = new Error('network'); e.code = 'network'; throw e; }
+    } catch (err) {
+      clearTimeout(tmo);
+      const e = new Error(err && err.name === 'AbortError' ? 'جيمناي ما ردّش خلال ٤٥ ثانية (انتهت المهلة). جرّب تاني.' : 'network');
+      e.code = err && err.name === 'AbortError' ? 'timeout' : 'network'; throw e;
+    }
+    clearTimeout(tmo);
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok) { const e = new Error(App.geminiErrorText(res.status, data, 'generateContent للموديل ' + model)); e.code = 'api'; e.status = res.status; e.call = 'gen'; throw e; }
@@ -585,28 +593,57 @@
     return out;
   };
 
-  /* Calls the saved model; on "model not found" it lists the models available to the key,
-     retries once with the next one, saves it, and records which model worked. */
+  /* Calls the saved model. 503/429: retries the same model twice (2s, 5s) and says so,
+     then falls back to the next model from the key's list (404 also falls back).
+     Records which model finally answered. Every request has a 45s timeout, so nothing hangs. */
   App.geminiCall = async function (text, opts) {
     const maxTokens = opts && opts.maxTokens;
+    const say = (opts && opts.onStatus) || function () {};
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const first = (opts && opts.model) || App.geminiModel();
     App.geminiUsed = first;
     App.geminiSwitched = '';
-    try {
-      return await App.geminiRaw(first, text, maxTokens);
-    } catch (err) {
-      if (!(err.code === 'api' && err.status === 404)) throw err;
-      let list = [];
-      try { list = await App.listGeminiModels(); } catch (e2) {
-        const e3 = new Error(err.message + ' — وبعدها فشل جلب قائمة الموديلات: ' + e2.message); e3.code = 'api'; e3.status = err.status; throw e3;
+    const busy = (e) => e.code === 'api' && (e.status === 503 || e.status === 429);
+    const attempt = async (model, retries) => {
+      const waits = [2000, 5000];
+      for (let i = 0; ; i++) {
+        try { return await App.geminiRaw(model, text, maxTokens); }
+        catch (e) {
+          if (busy(e) && i < retries) { say('جوجل مشغول، بحاول تاني… (' + (i + 1) + '/' + retries + ')'); await sleep(waits[i]); continue; }
+          throw e;
+        }
       }
-      const next = [App.pickGeminiModel(list)].concat(list).filter((m) => m && m !== first)[0];
-      if (!next) { const e4 = new Error(err.message + ' — وقائمة الموديلات اللي بتدعم generateContent فاضية.'); e4.code = 'api'; e4.status = 404; throw e4; }
-      const out = await App.geminiRaw(next, text, maxTokens);
-      App.setGeminiModel(next);
-      App.geminiUsed = next;
-      App.geminiSwitched = first + ' ← ' + next;
-      return out;
+    };
+    let firstErr;
+    try { return await attempt(first, 2); }
+    catch (err) {
+      if (!(err.code === 'api' && (err.status === 404 || busy(err)))) throw err;
+      firstErr = err;
     }
+    say('بجرّب موديل تاني من قايمتك…');
+    let list = App.cachedModels();
+    if (!list.length || firstErr.status === 404) {
+      try { list = await App.listGeminiModels(); } catch (e2) {
+        const e3 = new Error(firstErr.message + ' — وبعدها فشل جلب قائمة الموديلات: ' + e2.message); e3.code = 'api'; e3.status = firstErr.status; throw e3;
+      }
+    }
+    const order = [App.pickGeminiModel(list)].concat(list).filter((m, i, arr) => m && m !== first && arr.indexOf(m) === i).slice(0, 3);
+    if (!order.length) { const e4 = new Error(firstErr.message + ' — ومفيش موديل تاني متاح في قايمة مفتاحك.'); e4.code = 'api'; e4.status = firstErr.status; throw e4; }
+    let lastErr = firstErr;
+    for (const m of order) {
+      say('بجرّب ' + m + '…');
+      try {
+        const out = await attempt(m, 1);
+        if (firstErr.status === 404) App.setGeminiModel(m);
+        App.geminiUsed = m;
+        App.geminiSwitched = first + ' ← ' + m;
+        return out;
+      } catch (e) {
+        lastErr = e;
+        if (!(e.code === 'api' && (e.status === 404 || busy(e)))) throw e;
+      }
+    }
+    const fin = new Error('جوجل مشغول دلوقتي وجرّبت ' + (order.length + 1) + ' موديلات من غير نتيجة. استنى دقيقة وجرّب تاني. آخر خطأ: ' + lastErr.message);
+    fin.code = 'api'; fin.status = lastErr.status; throw fin;
   };
 })();
