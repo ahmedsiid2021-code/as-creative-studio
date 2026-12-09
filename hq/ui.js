@@ -54,6 +54,14 @@
           esc(p.name) + '<span class="nav-meta">' + (p.availability || '') + (open ? ' · ' + open : '') + '</span></button></li>';
       }).join('') || '<li><button disabled>لا أحد في الفريق بعد</button></li>';
     }
+    const floor = $('#floorRoster');
+    if (floor) {
+      floor.innerHTML = App.state.departments.map((d) => {
+        const ppl = App.peopleOfDept(d.id);
+        return '<div class="floor-row"><div class="floor-name"><span class="dot" style="background:' + esc(d.color) + '"></span>' + esc(d.name) + '</div>' +
+          '<div class="floor-people">' + (ppl.length ? ppl.map((p) => '<span class="floor-chip" title="' + esc(p.role || '') + '">' + avatar(p.name, p.color, 16) + esc(p.name) + '</span>').join('') : '<span class="sub">لا أحد</span>') + '</div></div>';
+      }).join('') || '<p class="sub">لا أقسام بعد.</p>';
+    }
     const legend = $('#officeLegend');
     if (legend) {
       legend.innerHTML = App.state.departments.slice(0, 7).map((d) =>
@@ -64,6 +72,7 @@
 
   /* ---------- board ---------- */
   App.boardFilters = { ownerId: '', deptId: '' };
+  App.boardGroup = 'status';
 
   App.renderBoard = function () {
     const board = $('#board');
@@ -82,6 +91,22 @@
     if (App.boardFilters.ownerId) tasks = tasks.filter((t) => t.ownerId === App.boardFilters.ownerId);
     if (App.boardFilters.deptId) tasks = tasks.filter((t) => t.deptId === App.boardFilters.deptId);
 
+    if (App.boardGroup === 'project') {
+      const groups = {};
+      const order = [];
+      tasks.forEach((t) => { const k = (t.project || '').trim() || 'بدون مشروع'; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(t); });
+      board.innerHTML = order.map((k) => {
+        const list = groups[k];
+        const open = list.filter((t) => t.status !== 'done').length;
+        return '<section class="col proj-col"><div class="col-head"><span class="cbar" style="background:#12695a"></span>' +
+          '<span class="cname">' + esc(k) + '</span><span class="ccount">' + open + ' / ' + list.length + '</span></div>' +
+          '<div class="cards">' + list.map(taskCard).join('') + '</div></section>';
+      }).join('') || '<div class="empty">لا مهام</div>';
+      const sub2 = $('#boardSub');
+      if (sub2) sub2.textContent = App.state.tasks.length + ' مهمة في ' + order.length + ' مشروع';
+      bindBoard();
+      return;
+    }
     board.innerHTML = App.STATUSES.map((s) => {
       const list = tasks.filter((t) => t.status === s.id);
       return '<section class="col" data-status="' + s.id + '">' +
@@ -97,6 +122,10 @@
     }
     bindBoard();
   };
+
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'boardGroupSel') { App.boardGroup = e.target.value === 'project' ? 'project' : 'status'; App.renderBoard(); }
+  });
 
   /* WhatsApp hand-off: builds a wa.me link with prefilled Arabic text.
      It only opens WhatsApp with the text ready; nothing is ever sent from here. */
@@ -494,7 +523,7 @@
         officeMark(person.id, true, (i + 1) + ' من ' + n + ' · بيشتغل…');
         let text;
         try {
-          text = await App.geminiCall(App.geminiChainPrompt(person, t, prev, prevText, next), { maxTokens: 1500, onStatus: (m) => view(label + ' — ' + m) });
+          text = await App.geminiCall(App.geminiChainPrompt(person, t, prev, prevText, next), { maxTokens: 1500, image: (i === 0 && App.coordImages && App.coordImages[t.id]) ? App.coordImages[t.id] : null, onStatus: (m) => view(label + ' — ' + m) });
         } catch (err) {
           officeMark(person.id, false);
           t.chainRun = Object.assign({}, t.chainRun, { status: 'stopped' });
