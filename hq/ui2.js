@@ -479,6 +479,46 @@
       });
     }
 
+    if (tab === 'gemini') {
+      const k = App.geminiKey();
+      body.innerHTML = '<div class="card"><h3>جيمناي (Google Gemini)</h3>' +
+        '<p class="sub">بيخلّي الفريق ينفّذ المهام فعلًا: كل شخص بيشتغل بدوره ومسؤولياته، والنتيجة بتظهر مسودة جوه التطبيق.</p>' +
+        '<div class="notice warn" style="margin:10px 0"><strong>المفتاح محفوظ في متصفح الجهاز ده بس.</strong> مش بيترفع على GitHub ولا بيتكتب في أي ملف، ومش بيتسجّل، ومش بيظهر كامل تاني بعد الحفظ. الصفحة عامة، فلا تشارك المفتاح مع حد. مفيش أي إرسال لأي عميل: النتيجة مسودة جوه التطبيق بس. الطلبات بتروح مباشرة من متصفحك لجوجل.</div>' +
+        '<label class="lbl">مفتاح API</label>' +
+        '<input id="gemKey" type="password" autocomplete="off" spellcheck="false" placeholder="' + (k ? 'محفوظ: ' + esc(App.maskKey(k)) + ' (اكتب مفتاح جديد للتغيير)' : 'الصق المفتاح هنا') + '" style="direction:ltr">' +
+        '<label class="lbl" style="margin-top:10px">الموديل</label>' +
+        '<input id="gemModel" type="text" autocomplete="off" value="' + esc(App.geminiModel()) + '" style="direction:ltr">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+        '<button class="btn btn-primary" id="gemSave">حفظ</button>' +
+        '<button class="btn" id="gemTest">اختبر الاتصال</button>' +
+        (k ? '<button class="btn" id="gemDel">حذف المفتاح</button>' : '') + '</div>' +
+        '<div id="gemStatus" class="sub" style="margin-top:10px" aria-live="polite">' + (k ? 'مفتاح محفوظ: ' + esc(App.maskKey(k)) : 'مفيش مفتاح محفوظ.') + '</div></div>';
+      $('#gemSave').addEventListener('click', () => {
+        const v = $('#gemKey').value.trim();
+        if (v) App.setGeminiKey(v);
+        App.setGeminiModel($('#gemModel').value.trim());
+        App.toast('اتحفظت إعدادات جيمناي');
+        App.renderSettings();
+      });
+      const del = $('#gemDel');
+      if (del) del.addEventListener('click', () => { App.setGeminiKey(''); App.toast('اتحذف المفتاح'); App.renderSettings(); });
+      $('#gemTest').addEventListener('click', async () => {
+        const st = $('#gemStatus');
+        const v = $('#gemKey').value.trim();
+        if (v) App.setGeminiKey(v);
+        App.setGeminiModel($('#gemModel').value.trim());
+        st.textContent = 'بنختبر الاتصال…';
+        try {
+          await App.geminiCall('رد بكلمة واحدة: تمام', { maxTokens: 64 });
+          st.textContent = '✅ الاتصال شغال. المفتاح مقبول والموديل ' + App.geminiModel() + ' رد.';
+        } catch (err) {
+          st.textContent = '❌ ' + App.gemErrMsg(err);
+        }
+        $('#gemKey').value = '';
+      });
+      return;
+    }
+
     if (tab === 'about') {
       body.innerHTML = '<div class="card"><h3>عن التطبيق</h3>' +
         '<p class="sub" style="margin-bottom:10px">مساحة عمل داخلية لـ A.S. Creative Studio: المكتب ثلاثي الأبعاد، الفريق، المهام، اليوم، والعملاء المحتملون. نسخة ١ — تعمل بالكامل في متصفحك.</p>' +
