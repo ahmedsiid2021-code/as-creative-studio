@@ -514,7 +514,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09i';
+  App.BUILD = '2026-12-09j';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -560,7 +560,15 @@
     return list[0] || '';
   };
 
-  App.geminiRaw = async function (model, text, maxTokens) {
+  function imgParts(text, image) {
+    const parts = [{ text: text }];
+    if (image && image.dataUrl) {
+      const m = /^data:([^;]+);base64,(.*)$/.exec(image.dataUrl);
+      if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+    }
+    return parts;
+  }
+  App.geminiRaw = async function (model, text, maxTokens, image) {
     const key = App.geminiKey();
     if (!key) { const e = new Error('no-key'); e.code = 'no-key'; throw e; }
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
@@ -574,7 +582,7 @@
         signal: ctl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: text }] }],
+          contents: [{ role: 'user', parts: imgParts(text, image) }],
           generationConfig: { temperature: 0.7, maxOutputTokens: maxTokens || 1400 }
         })
       });
@@ -612,10 +620,11 @@
     App.geminiUsed = first;
     App.geminiSwitched = '';
     const busy = (e) => (e.code === 'api' && (e.status === 503 || e.status === 429)) || e.code === 'network' || e.code === 'timeout';
+    const image = (opts && opts.image) || null;
     const attempt = async (model, retries) => {
       const waits = [2000, 5000];
       for (let i = 0; ; i++) {
-        try { return await App.geminiRaw(model, text, maxTokens); }
+        try { return await App.geminiRaw(model, text, maxTokens, image); }
         catch (e) {
           if (busy(e) && i < retries) { say('جوجل مشغول، بحاول تاني… (' + (i + 1) + '/' + retries + ')'); await sleep(waits[i]); continue; }
           throw e;
