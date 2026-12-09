@@ -156,6 +156,7 @@
     initOffice();
 
     const params = new URLSearchParams(location.search);
+    if (params.get('stab')) App.settingsTab = params.get('stab');
     const forced = params.get('view');
     let view = forced || (window.innerWidth < 760 ? 'board' : 'office');
     if (view === 'office' && $('#officeFallback') && !$('#officeFallback').hidden) view = 'board';
