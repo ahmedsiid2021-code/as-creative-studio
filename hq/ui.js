@@ -483,8 +483,8 @@
     const person = App.person(ids[i]);
     const next = i < n - 1 ? App.person(ids[i + 1]) : null;
     let h;
-    if (next) h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: next.id, fromDeptId: person.deptId, toDeptId: next.deptId, nextOwnerId: next.id, delivered: text, note: 'سلسلة تسليم ' + (i + 1) + '/' + n });
-    else h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: '', fromDeptId: person.deptId, toDeptId: person.deptId, nextOwnerId: '', delivered: text, note: 'سلسلة تسليم ' + n + '/' + n + ' — النتيجة النهائية بانتظار مراجعتك' });
+    if (next) h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: next.id, fromDeptId: person.deptId, toDeptId: next.deptId, nextOwnerId: next.id, delivered: text, auto: false, note: 'سلسلة تسليم ' + (i + 1) + '/' + n });
+    else h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: '', fromDeptId: person.deptId, toDeptId: person.deptId, nextOwnerId: '', delivered: text, auto: false, note: 'سلسلة تسليم ' + n + '/' + n + ' — النتيجة النهائية بانتظار مراجعتك' });
     if (h) { h.runId = runId; h.model = App.geminiUsed || ''; }
     if (!next) App.moveTask(taskId, 'review');
     t.chainRun = { runId: runId, ids: ids, next: i + 1, lastText: text, status: next ? 'running' : 'done' };
