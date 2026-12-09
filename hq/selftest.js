@@ -142,6 +142,30 @@
     out();
   }
 
+  function runIO() {
+    // export -> wipe -> import round trip
+    const json = App.exportJSON();
+    check('export produces JSON', () => json.length > 500 && JSON.parse(json).people.length > 0);
+    const before = { people: App.state.people.length, tasks: App.state.tasks.length, leads: App.state.leads.length };
+    localStorage.removeItem(App.STORAGE_KEY);
+    App.state = App.seed();
+    App.save();
+    App.renderAll();
+    check('storage wiped', () => JSON.parse(localStorage.getItem(App.STORAGE_KEY)).people.length === 8);
+    App.importJSON(json);
+    App.renderAll();
+    const after = { people: App.state.people.length, tasks: App.state.tasks.length, leads: App.state.leads.length };
+    check('import restores the same counts', () => before.people === after.people && before.tasks === after.tasks && before.leads === after.leads);
+    check('imported task still in review', () => App.state.tasks.some((t) => t.title === 'مهمة اختبار الأتمتة' && t.status === 'review'));
+    check('imported data persisted', () => JSON.parse(localStorage.getItem(App.STORAGE_KEY)).tasks.some((t) => t.title === 'مهمة اختبار الأتمتة'));
+    check('no real client names in seed', () => {
+      const seed = App.seed();
+      const blob = JSON.stringify(seed);
+      return !/Hawas|أكسونيد|axsonid|النور للمحاسبة|هالة/i.test(blob);
+    });
+    out();
+  }
+
   function runVerify() {
     const raw = JSON.parse(localStorage.getItem(App.STORAGE_KEY) || 'null');
     check('storage readable after reload', () => !!raw);
@@ -162,6 +186,7 @@
     setTimeout(() => {
       try {
         if (mode === 'create') runCreate();
+        else if (mode === 'io') runIO();
         else if (mode === 'verify') runVerify();
         else out();
       } catch (e) {
