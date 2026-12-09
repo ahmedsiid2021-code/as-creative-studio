@@ -425,6 +425,10 @@ table.leads td input,table.leads td select{font-size:12.5px;padding:6px 8px;bord
   }
   .o3d-tag.is-staff b,.o3d-tag.is-staff span{display:none}
   .o3d-room{font-size:9px;padding:1px 6px}
+  /* scene first on phones so the request card does not push it off screen */
+  #view-office{display:flex;flex-direction:column}
+  #view-office > .office-shell{order:-1}
+  #officeStage{margin-bottom:10px}
 }
 
 /* privacy bar: public page + local-only storage, always visible next to export/import */
