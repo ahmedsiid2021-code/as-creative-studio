@@ -353,7 +353,8 @@
       fromPersonId: t.ownerId,
       toPersonId: t.ownerId,
       delivered: 'مسودة جيمناي (' + (owner.name || 'المسؤول') + '):\n' + String(text || '').slice(0, 4000),
-      note: 'من جيمناي — بانتظار المراجعة'
+      note: 'من جيمناي — بانتظار المراجعة',
+      model: App.geminiUsed || ''
     });
     App.moveTask(taskId, 'review');
     App.renderAll();
@@ -484,7 +485,7 @@
     let h;
     if (next) h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: next.id, fromDeptId: person.deptId, toDeptId: next.deptId, nextOwnerId: next.id, delivered: text, note: 'سلسلة تسليم ' + (i + 1) + '/' + n });
     else h = App.addHandover(taskId, { fromPersonId: person.id, toPersonId: '', fromDeptId: person.deptId, toDeptId: person.deptId, nextOwnerId: '', delivered: text, note: 'سلسلة تسليم ' + n + '/' + n + ' — النتيجة النهائية بانتظار مراجعتك' });
-    if (h) h.runId = runId;
+    if (h) { h.runId = runId; h.model = App.geminiUsed || ''; }
     if (!next) App.moveTask(taskId, 'review');
     t.chainRun = { runId: runId, ids: ids, next: i + 1, lastText: text, status: next ? 'running' : 'done' };
     App.save();
