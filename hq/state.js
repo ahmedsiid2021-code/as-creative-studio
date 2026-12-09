@@ -110,14 +110,14 @@
 
     const T = App.isoOffset;
     const tasks = [
-      { title: 'تصميم ٥ إعلانات لمنتج عطر Hawas', project: 'حملة Hawas', ownerId: 'p-4', deptId: 'd-design', due: T(1), status: 'progress', output: '٥ صور 1080×1350 + نسخة مربعة، مع الحفاظ على شكل المنتج', decision: false },
-      { title: 'مراجعة تعديل صور قبل/بعد لعميل تصوير', project: 'ريتوش شخصي', ownerId: 'p-4', deptId: 'd-design', due: T(0), status: 'review', output: 'ملف نهائي + صورة مقارنة قبل/بعد', decision: true },
-      { title: 'عرض سعر لعميل مكتب محاسبة (٥ تصميمات)', project: 'مكتب النور للمحاسبة', ownerId: 'p-1', deptId: 'd-sales', due: T(2), status: 'new', output: 'رسالة عرض سعر جاهزة للإرسال (٢٠٠ ج للخمسة)', decision: false },
+      { title: 'تصميم ٥ إعلانات لمنتج (مثال)', project: 'حملة منتج — مثال', ownerId: 'p-4', deptId: 'd-design', due: T(1), status: 'progress', output: '٥ صور 1080×1350 + نسخة مربعة، مع الحفاظ على شكل المنتج', decision: false },
+      { title: 'مراجعة تعديل صور قبل/بعد — مثال', project: 'ريتوش — مثال', ownerId: 'p-4', deptId: 'd-design', due: T(0), status: 'review', output: 'ملف نهائي + صورة مقارنة قبل/بعد', decision: true },
+      { title: 'عرض سعر لعميل (٥ تصميمات) — مثال', project: 'عميل محاسبة — مثال', ownerId: 'p-1', deptId: 'd-sales', due: T(2), status: 'new', output: 'رسالة عرض سعر جاهزة للإرسال (٢٠٠ ج للخمسة)', decision: false },
       { title: 'خطة محتوى أسبوع لصفحة A.S. Creative Studio', project: 'محتوى الاستوديو', ownerId: 'p-3', deptId: 'd-mkt', due: T(-1), status: 'progress', output: 'جدول ٧ منشورات + نصوص كل منشور', decision: false },
-      { title: 'تجهيز حملة إعلانية ٣ أيام بميزانية ١٥٠٠ ج', project: 'حملة فيسبوك', ownerId: 'p-5', deptId: 'd-ads', due: T(4), status: 'new', output: 'خطة استهداف + ميزانية تفصيلية للاعتماد', decision: true },
-      { title: 'تسليم فيديو إعلاني ١٥ ثانية لمكتب محاماة', project: 'إعلان مكتب محاماة', ownerId: 'p-2', deptId: 'd-mkt', due: T(1), status: 'review', output: 'فيديو MP4 1080×1920 + نسخة بدون صوت', decision: true },
+      { title: 'تجهيز حملة إعلانية ٣ أيام — مثال', project: 'حملة إعلانية — مثال', ownerId: 'p-5', deptId: 'd-ads', due: T(4), status: 'new', output: 'خطة استهداف + ميزانية تفصيلية للاعتماد', decision: true },
+      { title: 'تسليم فيديو إعلاني ١٥ ثانية — مثال', project: 'إعلان فيديو — مثال', ownerId: 'p-2', deptId: 'd-mkt', due: T(1), status: 'review', output: 'فيديو MP4 1080×1920 + نسخة بدون صوت', decision: true },
       { title: 'تحديث ملف أسعار الخدمات', project: 'تسعير', ownerId: 'p-6', deptId: 'd-ops', due: T(-3), status: 'done', output: 'ملف PDF محدّث بالأسعار الحالية', decision: false },
-      { title: 'متابعة ٣ عملاء محتملين من كهامست', project: 'جذب العملاء', ownerId: 'p-1', deptId: 'd-sales', due: T(0), status: 'progress', output: 'سجل متابعة محدّث لكل عميل', decision: false },
+      { title: 'متابعة ٣ عملاء محتملين — مثال', project: 'جذب العملاء — مثال', ownerId: 'p-1', deptId: 'd-sales', due: T(0), status: 'progress', output: 'سجل متابعة محدّث لكل عميل', decision: false },
       { title: 'مراجعة طلب تدريب مصمم مبتدئ', project: 'فريق', ownerId: 'p-7', deptId: 'd-hr', due: T(6), status: 'new', output: 'قرار قبول أو رفض مع سبب', decision: true },
       { title: 'تسجيل مصروفات نوفمبر', project: 'محاسبة', ownerId: 'p-8', deptId: 'd-fin', due: T(-5), status: 'done', output: 'جدول مصروفات نوفمبر', decision: false }
     ].map((t, i) => ({
@@ -150,10 +150,10 @@
     }];
 
     const leads = [
-      { name: 'مكتب النور للمحاسبة', contact: 'أ/ خالد', stage: 'عرض سعر مرسل', last: T(-4), next: 'متابعة العرض وسؤال عن القرار', nextDate: T(1), note: 'مهتم بإعلان واحد لتجربة' },
-      { name: 'عيادة د. هالة — أسنان', contact: 'د. هالة', stage: 'تم التواصل', last: T(-2), next: 'إرسال تصميم تجريبي مجاني', nextDate: T(-1), note: 'طلبت عينة قبل الدفع' },
-      { name: 'متجر أثاث المنزل', contact: 'صاحب المتجر', last: T(-6), stage: 'جديد', next: 'أول رسالة تعريف بالخدمة', nextDate: T(0), note: 'من تعليقات فيسبوك' },
-      { name: 'أكسونيد ERP', contact: 'م. سامي', stage: 'تفاوض', last: T(-1), next: 'اجتماع مراجعة الإعلانات السابقة', nextDate: T(3), note: 'عميل سابق، يريد باقة شهرية' }
+      { name: 'عميل تجريبي ١ (مكتب محاسبة)', contact: 'جهة اتصال — مثال', stage: 'عرض سعر مرسل', last: T(-4), next: 'متابعة العرض وسؤال عن القرار', nextDate: T(1), note: 'مثال توضيحي فقط' },
+      { name: 'عميل تجريبي ٢ (عيادة)', contact: 'جهة اتصال — مثال', stage: 'تم التواصل', last: T(-2), next: 'إرسال تصميم تجريبي', nextDate: T(-1), note: 'مثال توضيحي فقط' },
+      { name: 'عميل تجريبي ٣ (متجر)', contact: 'جهة اتصال — مثال', stage: 'جديد', last: T(-6), next: 'أول رسالة تعريف بالخدمة', nextDate: T(0), note: 'مثال توضيحي فقط' },
+      { name: 'عميل تجريبي ٤ (شركة)', contact: 'جهة اتصال — مثال', stage: 'تفاوض', last: T(-1), next: 'اجتماع مراجعة', nextDate: T(3), note: 'مثال توضيحي فقط' }
     ].map((l, i) => ({
       id: 'l-' + (i + 1), name: l.name, contact: l.contact, stage: l.stage,
       lastContact: l.last, nextAction: l.next, nextDate: l.nextDate, note: l.note, sample: true
