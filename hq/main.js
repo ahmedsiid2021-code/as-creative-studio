@@ -21,6 +21,9 @@
     if (view === 'today') App.renderToday();
     if (view === 'leads') App.renderLeads();
     if (view === 'settings') App.renderSettings();
+    if (view === 'discuss') App.renderDiscuss();
+    if (view === 'company') App.renderCompany();
+    if (App.renderSidebar) App.renderSidebar();
     window.scrollTo(0, 0);
   };
 
@@ -69,6 +72,18 @@
     });
     $$('[data-goto]').forEach((b) => b.addEventListener('click', () => App.goto(b.getAttribute('data-goto'))));
 
+    const sbBtn = $('#btnSidebar');
+    if (sbBtn) sbBtn.addEventListener('click', () => App.toggleSidebar());
+    const scrim = $('#sbScrim');
+    if (scrim) scrim.addEventListener('click', () => App.closeSidebar());
+    const runBtn = $('#btnRun');
+    if (runBtn) runBtn.addEventListener('click', () => {
+      App.liveOn = App.liveOn === false ? true : false;
+      if (App.Office3D) { if (App.liveOn) App.Office3D.resume(); else App.Office3D.stop(); }
+      runBtn.classList.toggle('is-off', !App.liveOn);
+      runBtn.setAttribute('aria-pressed', App.liveOn ? 'true' : 'false');
+      runBtn.innerHTML = '<span class="run-dot"></span> ' + (App.liveOn ? 'تشغيل' : 'متوقف');
+    });
     const quick = $('#btnQuickAdd');
     if (quick) quick.addEventListener('click', () => App.openTaskModal(null));
     const nt = $('#btnNewTask');
