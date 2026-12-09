@@ -55,8 +55,10 @@
       ((p.responsibilities && p.responsibilities.length) ? '<ul>' + p.responsibilities.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>' : '<p class="sub">لم تُسجل مسؤوليات بعد.</p>') +
       '</div>' +
       '<div class="dsec"><h4>المهام الحالية (' + open.length + ')</h4>' +
-      (open.length ? open.map((t) => '<button class="task-mini" data-open-task="' + esc(t.id) + '"><b>' + esc(t.title) + '</b>' +
-        '<small>' + esc(App.statusLabel(t.status)) + ' · ' + esc(t.due ? App.fmtDate(t.due) : 'بدون تاريخ') + '</small></button>').join('')
+      (open.length ? open.map((t) => '<div class="mini-row"><button class="task-mini" data-open-task="' + esc(t.id) + '"><b>' + esc(t.title) + '</b>' +
+        '<small>' + esc(App.statusLabel(t.status)) + ' · ' + esc(t.due ? App.fmtDate(t.due) : 'بدون تاريخ') + '</small></button>' +
+        '<a class="wa-run sm" href="' + esc(App.waLink(t)) + '" target="_blank" rel="noopener noreferrer"' +
+        ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب برسالة جاهزة — لا يُرسل شيئًا تلقائيًا" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a></div>').join('')
         : '<p class="sub">لا مهام مفتوحة الآن.</p>') +
       '</div>' +
       (handovers.length ? '<div class="dsec"><h4>تسليمات مرتبطة</h4>' + handovers.map((t) => {
