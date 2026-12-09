@@ -422,3 +422,6 @@ table.leads td input,table.leads td select{font-size:12.5px;padding:6px 8px;bord
 @keyframes gspin{to{transform:rotate(360deg)}}
 .lbl{display:block;font-size:12.5px;font-weight:700;margin:6px 0 4px}
 @media (max-width:760px){.gem-run{min-height:44px;width:100%;margin-inline-start:0;font-size:13.5px}}
+
+img.brand-mark{object-fit:cover;border-radius:50%;background:#0d1230;padding:0;display:block;width:40px;height:40px}
+@media (max-width:760px){img.brand-mark{width:32px;height:32px;border-radius:50%}}
