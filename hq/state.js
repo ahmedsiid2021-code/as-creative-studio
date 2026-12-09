@@ -505,6 +505,7 @@
       'أنت ' + (person ? person.name : 'عضو فريق') + ' — ' + (person ? (person.role || 'مسؤول') : 'مسؤول') + ' في A.S. Creative Studio.',
       'الاستوديو استوديو تصميم بالذكاء الاصطناعي في مصر، شغله: تصاميم سوشيال ميديا، تحويل صورة منتج بخلفية بيضاء إلى إعلان جاهز، تعديل صور قبل/بعد (ريتوش)، وإعلانات فيديو قصيرة.',
       resp ? 'مسؤولياتك في الاستوديو: ' + resp + '.' : '',
+      (person && person.standing) ? 'تعليمات ثابتة من صاحب الاستوديو لازم تلتزم بيها في كل مرة: ' + person.standing : '',
       'المطلوب الآن تنفيذ هذه المهمة فعليًا: "' + ((task && task.title) || '') + '".',
       (task && task.project) ? 'المشروع: ' + task.project + '.' : '',
       (task && task.output) ? 'المخرج المطلوب: ' + task.output + '.' : '',
@@ -513,7 +514,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09d';
+  App.BUILD = '2026-12-09h';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
