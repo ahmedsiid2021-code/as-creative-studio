@@ -236,6 +236,20 @@
         d.status = 'stopped';
         (d.meeting || []).forEach((m) => { const p = App.person(m.personId); if (p) p.availability = m.prev || 'متاح'; });
       });
+      // one-time: service staff for data saved before they existed (never re-added after a delete)
+      App.state.meta = App.state.meta || {};
+      if (!App.state.meta.staffSeeded) {
+        if (!App.state.people.some((p) => p.staff)) {
+          if (!App.state.departments.some((d) => d.id === 'd-svc')) {
+            App.state.departments.push({ id: 'd-svc', name: 'طاقم الخدمات', color: '#6b7f76', note: 'المطبخ والنظافة وغرفة الخدمات' });
+          }
+          App.seed().people.filter((p) => p.staff).forEach((p) => {
+            App.state.people.push(Object.assign({}, p, { id: App.uid('p') }));
+          });
+        }
+        App.state.meta.staffSeeded = true;
+        App.save();
+      }
       App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office' }, App.state.settings || {});
       App.fresh = false;
     } else {
@@ -625,7 +639,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09u';
+  App.BUILD = '2026-12-09u2';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
