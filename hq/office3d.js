@@ -23,7 +23,18 @@
   let fxItems = [];
   const workMarks = {};
   let tagLayer = null;
+  let meetingLight = null, meetingGlow = null, meetingOn = false;
+  let cleaner = null, cleanerSeg = 0, cleanerT = 0;
+  let pantryMan = null, pantryState = 'idle', pantryTimer = 8, pantryTarget = null, tray = null;
+  const PANTRY_SPOT = { x: 10.4, z: -6.9 };
+  const CLEAN_PATH = [{ x: 7.9, z: -5.0 }, { x: 7.9, z: 6.2 }, { x: 0.4, z: 7.1 }, { x: -6.4, z: 6.0 }, { x: -6.4, z: -1.0 }, { x: -1.0, z: -4.3 }, { x: 6.3, z: -4.6 }];
   const tagEls = new Map();
+  const roomTagEls = [];
+  const ROOM_TAGS = [
+    { text: 'حمامات', color: '#4f83c8', pos: new THREE.Vector3(11.2, 2.75, -0.6) },
+    { text: 'المطبخ', color: '#b8863b', pos: new THREE.Vector3(10.4, 2.15, -8.1) },
+    { text: 'غرفة الخدمات', color: '#6b7f76', pos: new THREE.Vector3(11.0, 2.7, 4.8) }
+  ];
   let frameNo = 0, tagMeasureTick = 0;
 
   const COL = {
@@ -131,6 +142,10 @@
       const w = el.offsetWidth, h = el.offsetHeight;
       if (w && h) { el._w = w; el._h = h; }
     });
+    roomTagEls.forEach((r) => {
+      const w = r.el.offsetWidth, h = r.el.offsetHeight;
+      if (w && h) { r.el._w = w; r.el._h = h; }
+    });
   }
 
   function buildTags() {
@@ -138,6 +153,8 @@
     if (!layer) return;
     tagEls.forEach((el) => el.remove());
     tagEls.clear();
+    roomTagEls.forEach((r) => r.el.remove());
+    roomTagEls.length = 0;
     (App.state.people || []).forEach((p) => {
       const el = document.createElement('div');
       el.className = 'o3d-tag';
@@ -151,6 +168,15 @@
       el.addEventListener('click', () => { if (App.openPersonCard) App.openPersonCard(p.id); });
       layer.appendChild(el);
       tagEls.set(p.id, el);
+    });
+    roomTagEls.length = 0;
+    ROOM_TAGS.forEach((r) => {
+      const el = document.createElement('div');
+      el.className = 'o3d-room';
+      el.style.setProperty('--tag', r.color);
+      el.textContent = r.text;
+      layer.appendChild(el);
+      roomTagEls.push({ el: el, pos: r.pos });
     });
     measureTags();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureTags).catch(() => {});
@@ -173,6 +199,12 @@
       if (v.z > 1) { el.style.visibility = 'hidden'; return; }
       el.style.visibility = '';
       items.push({ el: el, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H });
+    });
+    roomTagEls.forEach((r) => {
+      const v = r.pos.clone().project(camera);
+      if (v.z > 1) { r.el.style.visibility = 'hidden'; return; }
+      r.el.style.visibility = '';
+      items.push({ el: r.el, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H });
     });
     const narrow = W < 520;
     const padTop = narrow ? 58 : 10;
@@ -438,6 +470,15 @@
     mr.add(box(1.5, 0.85, 0.06, '#2b3437', 0, 1.85, 0.05));
     mr.position.set(-9.2, 0, -5.6);
     scene.add(mr);
+    // lights up while a team discussion is running
+    meetingLight = new THREE.PointLight(0xffe3ad, 0, 11, 2);
+    meetingLight.position.set(-9.2, 2.3, -3.4);
+    scene.add(meetingLight);
+    meetingGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd98a'), transparent: true, opacity: 0, depthWrite: false }));
+    meetingGlow.rotation.x = -Math.PI / 2;
+    meetingGlow.position.set(-9.2, 0.035, -3.4);
+    scene.add(meetingGlow);
+    applyMeeting();
     const mrLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.68), new THREE.MeshBasicMaterial({ map: labelTexture('غرفة الاجتماعات', '#12695a'), transparent: true }));
     mrLabel.position.set(-9.2, 2.15, -3.15);
     scene.add(mrLabel);
@@ -535,7 +576,7 @@
 
     // desks, rugs, people
     personGroups = [];
-    const people = App.state.people.slice(0, DESK_SLOTS.length);
+    const people = App.workPeople().slice(0, DESK_SLOTS.length);
     people.forEach((p, i) => {
       const slot = DESK_SLOTS[i];
       const dept = App.dept(p.deptId) || {};
@@ -581,8 +622,121 @@
       scene.add(sprite);
       labelSprites.push(sprite);
     });
+    buildServiceAreas();
+    buildStaff();
     buildTags();
   }
+
+  /* ---------- service areas: bathrooms, pantry, service room ---------- */
+  function buildServiceAreas() {
+    // bathrooms against the right wall, two doors facing the floor
+    const bm = new THREE.Group();
+    bm.add(box(3.0, 0.06, 3.0, '#cfd8d3', 0, 0.03, 0, { castShadow: false }));
+    bm.add(box(0.14, 2.4, 3.0, '#d9d2c4', 1.45, 1.2, 0));
+    bm.add(box(3.0, 2.4, 0.14, '#d9d2c4', 0, 1.2, -1.45));
+    bm.add(box(3.0, 2.4, 0.14, '#d9d2c4', 0, 1.2, 1.45));
+    bm.add(box(3.0, 0.14, 3.0, '#d9d2c4', 0, 2.4, 0, { castShadow: false }));
+    [[-1.05, 0.6], [0, 0.7], [1.05, 0.6]].forEach(([z, w]) => bm.add(box(0.12, 2.4, w, '#e2dbcd', -1.45, 1.2, z)));
+    [-0.52, 0.52].forEach((z) => { bm.add(box(0.08, 1.9, 0.7, '#b9a889', -1.38, 0.95, z)); bm.add(box(0.05, 0.05, 0.05, '#7d8781', -1.33, 1.0, z + 0.26)); });
+    bm.position.set(11.2, 0, -0.6);
+    scene.add(bm);
+
+    // pantry: counter, coffee machine, cups
+    const pn = new THREE.Group();
+    pn.add(box(3.6, 0.88, 0.66, '#d8c7ab', 0, 0.44, 0));
+    pn.add(box(3.7, 0.08, 0.74, '#f2ece0', 0, 0.92, 0, { castShadow: false }));
+    pn.add(box(0.42, 0.5, 0.34, '#3a4448', -0.9, 1.2, 0));
+    pn.add(box(0.3, 0.14, 0.26, '#2b3437', -0.9, 0.99, 0.26));
+    [[-0.2, 0.22], [0.02, 0.22], [0.24, 0.22], [0.46, 0.22]].forEach(([x, z]) => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.11, 10), mat('#f4f1e8'));
+      cup.position.set(x, 1.02, z); pn.add(cup);
+    });
+    pn.add(box(1.5, 0.06, 0.3, '#c9a273', 0.95, 1.7, -0.12, { castShadow: false }));
+    pn.position.set(10.4, 0, -8.1);
+    scene.add(pn);
+
+    // service room with lockers
+    const sr = new THREE.Group();
+    sr.add(box(2.6, 0.06, 2.6, '#cfd8d3', 0, 0.03, 0, { castShadow: false }));
+    sr.add(box(0.14, 2.2, 2.6, '#d9d2c4', 1.25, 1.1, 0));
+    sr.add(box(2.6, 2.2, 0.14, '#d9d2c4', 0, 1.1, -1.25));
+    sr.add(box(2.6, 2.2, 0.14, '#d9d2c4', 0, 1.1, 1.25));
+    sr.add(box(2.6, 0.14, 2.6, '#d9d2c4', 0, 2.2, 0, { castShadow: false }));
+    sr.add(box(0.12, 2.2, 0.7, '#e2dbcd', -1.25, 1.1, -0.85));
+    sr.add(box(0.12, 2.2, 0.7, '#e2dbcd', -1.25, 1.1, 0.85));
+    [-0.7, 0, 0.7].forEach((z) => {
+      sr.add(box(0.5, 1.9, 0.62, '#9aa7a0', 0.9, 0.95, z, { castShadow: false }));
+      sr.add(box(0.04, 0.3, 0.06, '#6b7f76', 0.63, 1.0, z, { castShadow: false }));
+    });
+    sr.position.set(11.0, 0, 4.8);
+    scene.add(sr);
+  }
+
+  function buildStandingPerson(person) {
+    const g = new THREE.Group();
+    const skin = mat(COL.skin, { roughness: 0.9 });
+    const shirt = mat(person.color || '#6b7f76', { roughness: 0.9 });
+    g.add(box(0.16, 0.52, 0.16, '#39424a', -0.1, 0.26, 0, { castShadow: false }));
+    g.add(box(0.16, 0.52, 0.16, '#39424a', 0.1, 0.26, 0, { castShadow: false }));
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.55, 14), shirt);
+    torso.position.set(0, 0.82, 0); g.add(torso);
+    const armL = box(0.1, 0.42, 0.1, person.color || '#6b7f76', -0.25, 0.8, 0, { castShadow: false });
+    const armR = box(0.1, 0.42, 0.1, person.color || '#6b7f76', 0.25, 0.8, 0, { castShadow: false });
+    armL.rotation.z = 0.12; armR.rotation.z = -0.12;
+    g.add(armL); g.add(armR);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), skin);
+    head.position.set(0, 1.24, 0); g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.152, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), mat(COL.hair, { roughness: 1 }));
+    hair.position.set(0, 1.26, 0); g.add(hair);
+    g.userData.personId = person.id;
+    return g;
+  }
+
+  function buildStaff() {
+    cleaner = null; pantryMan = null; tray = null;
+    (App.state.people || []).filter((p) => p.staff).forEach((p) => {
+      const g = buildStandingPerson(p);
+      if (/نظافة/.test(p.role || '')) {
+        g.position.set(CLEAN_PATH[0].x, 0, CLEAN_PATH[0].z);
+        const cart = new THREE.Group();
+        cart.add(box(0.8, 0.07, 0.52, '#9aa7a0', 0, 0.66, 0, { castShadow: false }));
+        cart.add(box(0.07, 0.64, 0.07, '#7d8781', 0.34, 0.33, 0.2, { castShadow: false }));
+        cart.add(box(0.07, 0.64, 0.07, '#7d8781', -0.34, 0.33, 0.2, { castShadow: false }));
+        cart.add(box(0.07, 0.64, 0.07, '#7d8781', 0.34, 0.33, -0.2, { castShadow: false }));
+        cart.add(box(0.07, 0.64, 0.07, '#7d8781', -0.34, 0.33, -0.2, { castShadow: false }));
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.24, 12), mat('#d9b64a'));
+        bucket.position.set(-0.22, 0.82, 0.02); cart.add(bucket);
+        const mop = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.3, 8), mat('#a9835a'));
+        mop.position.set(0.26, 0.98, 0.02); mop.rotation.z = 0.24; cart.add(mop);
+        const mopHead = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.12, 10), mat('#e8e2d2'));
+        mopHead.position.set(0.42, 0.34, 0.02); cart.add(mopHead);
+        cart.position.set(0.58, 0, 0.14);
+        g.add(cart);
+        cleaner = g; cleanerSeg = 0; cleanerT = 0;
+      } else {
+        g.position.set(PANTRY_SPOT.x, 0, PANTRY_SPOT.z);
+        g.rotation.y = Math.PI;
+        tray = new THREE.Group();
+        tray.add(box(0.4, 0.03, 0.3, '#d8c7ab', 0, 0.98, 0.28, { castShadow: false }));
+        const cup1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 10), mat('#f4f1e8'));
+        cup1.position.set(-0.08, 1.05, 0.28); tray.add(cup1);
+        const cup2 = cup1.clone(); cup2.position.x = 0.08; tray.add(cup2);
+        tray.visible = false;
+        g.add(tray);
+        pantryMan = g; pantryState = 'idle'; pantryTimer = 7 + Math.random() * 6; pantryTarget = null;
+      }
+      scene.add(g);
+      personGroups.push(g);
+      pickables.push(g);
+    });
+  }
+
+  function applyMeeting() {
+    if (meetingLight) meetingLight.intensity = meetingOn ? 2.4 : 0;
+    if (meetingGlow) meetingGlow.material.opacity = meetingOn ? 0.34 : 0;
+  }
+  O.setMeeting = function (on) { meetingOn = !!on; applyMeeting(); };
+  O.isMeeting = () => meetingOn;
 
   function availColor(a) {
     return ({ 'متاح': '#2f9e6b', 'مشغول': '#d98b23', 'في اجتماع': '#7a52c7', 'إجازة': '#4f83c8', 'غير متاح': '#b3352f' })[a] || '#8b948f';
@@ -659,7 +813,7 @@
         drag.moved += Math.abs(dx) + Math.abs(dy);
         if (drag.pan) {
           const t = cam.target || new THREE.Vector3(0, 0.6, 0);
-          const k = cam.radius * 0.0016;
+          const k = (cam.dist || 60) * 0.0016;
           t.x -= (dx * Math.cos(cam.theta) - dy * Math.sin(cam.theta)) * k;
           t.z += (dx * Math.sin(cam.theta) + dy * Math.cos(cam.theta)) * k;
           t.x = Math.max(-14, Math.min(14, t.x));
@@ -744,6 +898,44 @@
           scene.remove(f.mesh);
           fxItems.splice(k, 1);
           if (f.cb) f.cb();
+        }
+      }
+    }
+    if (meetingOn && meetingGlow) meetingGlow.material.opacity = 0.22 + Math.abs(Math.sin(clock.t * 1.5)) * 0.18;
+    if (cleaner) {
+      const a = CLEAN_PATH[cleanerSeg], b = CLEAN_PATH[(cleanerSeg + 1) % CLEAN_PATH.length];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len = Math.hypot(dx, dz) || 1;
+      cleanerT += 0.9 / len;   // ~0.9 world units per second
+      if (cleanerT >= 1) { cleanerT = 0; cleanerSeg = (cleanerSeg + 1) % CLEAN_PATH.length; }
+      cleaner.position.x = a.x + dx * cleanerT;
+      cleaner.position.z = a.z + dz * cleanerT;
+      cleaner.rotation.y = Math.atan2(dx, dz);
+    }
+    if (pantryMan) {
+      if (pantryState === 'idle') {
+        pantryTimer -= 0.016;
+        if (pantryTimer <= 0) {
+          const slot = DESK_SLOTS[Math.floor(Math.random() * DESK_SLOTS.length)];
+          pantryTarget = { x: slot.x + 0.95, z: slot.z - 1.9 };
+          pantryState = 'go';
+          if (tray) tray.visible = true;
+        }
+      } else if (pantryState === 'serve') {
+        pantryTimer -= 0.016;
+        if (pantryTimer <= 0) pantryState = 'back';
+      } else {
+        const goal = pantryState === 'go' ? pantryTarget : PANTRY_SPOT;
+        const dx = goal.x - pantryMan.position.x, dz = goal.z - pantryMan.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.14) {
+          if (pantryState === 'go') { pantryState = 'serve'; pantryTimer = 2.2; }
+          else { pantryState = 'idle'; pantryTimer = 14 + Math.random() * 10; pantryMan.rotation.y = Math.PI; if (tray) tray.visible = false; }
+        } else {
+          const step = Math.min(0.045, d);
+          pantryMan.position.x += (dx / d) * step;
+          pantryMan.position.z += (dz / d) * step;
+          pantryMan.rotation.y = Math.atan2(dx, dz);
         }
       }
     }
@@ -846,6 +1038,7 @@
       });
     }
     pickables = []; labelSprites = []; personGroups = []; boardMesh = null;
+    meetingLight = null; meetingGlow = null; cleaner = null; pantryMan = null; tray = null;
     fxItems.length = 0;
     Object.keys(workMarks).forEach((k2) => { delete workMarks[k2]; });
     buildScene();
