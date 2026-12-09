@@ -536,3 +536,15 @@ img.brand-mark{object-fit:cover;border-radius:50%;background:#0d1230;padding:0;d
 @media (max-width:760px){.proj-col{min-width:0}}
 
 @media (max-width:760px){#boardGroupSel{min-width:104px}.view-tools select{min-width:96px}}
+
+/* delivery thread + forward */
+.h-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.dh-list{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:2px}
+.dh-msg{border:1px solid rgba(18,35,31,.10);border-radius:12px;padding:7px 10px;max-width:92%;background:#f6f8f7}
+.dh-msg.me{align-self:flex-end;background:#e7f2ee;border-color:rgba(18,105,90,.25)}
+.dh-msg b{display:block;font-size:11.5px;color:#12695a;margin-bottom:2px}
+.dh-msg p{margin:0;font-size:12.5px;line-height:1.5;color:#16211d}
+.dh-msg small{display:block;font-size:9.5px;color:#7a8783;margin-top:3px}
+.dh-msg .dh-err{color:#b3352f;font-weight:600}
+.dh-wait{font-weight:700;color:#12695a}
+.h-fwd{font-size:11.5px;color:#6b7f76;margin-top:6px}
