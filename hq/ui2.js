@@ -125,6 +125,7 @@
       '<p>من: ' + esc(App.personName(h.fromPersonId)) + ' → إلى: ' + esc(App.personName(h.toPersonId)) + '</p>' +
       '<p>ما تم تسليمه: ' + esc(h.delivered || '—') + '</p>' +
       '<p>المسؤول عن الخطوة التالية: ' + esc(App.personName(h.nextOwnerId)) + '</p>' +
+      (h.model ? '<p>الموديل اللي نفّذ: ' + esc(h.model) + '</p>' : '') +
       (h.note ? '<p>ملاحظة: ' + esc(h.note) + '</p>' : '') + '</div>').join('');
 
     const html =
@@ -493,6 +494,7 @@
         '<div class="notice warn" style="margin:10px 0"><strong>المفتاح للجلسة دي بس:</strong> بيتحفظ في ذاكرة الصفحة وفي sessionStorage، وأول ما تقفل التاب بيتشال. مش بيترفع على GitHub ولا بيتكتب في أي ملف ولا في كود الصفحة، وبيتبعت لجوجل في هيدر الطلب (x-goog-api-key) مش في الرابط.</div>' +
         '<div class="notice warn" style="margin:10px 0"><strong>خد بالك من الدومين:</strong> صفحة /hq/ عايشة على نفس الدومين بتاع موقعك العام، فأي حاجة محفوظة في متصفح الصفحة دي — بما فيها نسخة الجلسة من المفتاح — أي سكربت على نفس الدومين يقدر يقراها. متحطش كود غريب على الدومين، ومتشاركش المفتاح مع حد.</div>' +
         '<div class="notice warn" style="margin:10px 0"><strong>اللي بيتبعت لجوجل:</strong> لما تشغّل مهمة، نص الطلب وصورة المنتج (لو مرفوعة) بيتبعتوا لجوجل. مفيش أي إرسال لأي عميل ولا لأي حد تاني: النتيجة مسودة جوه التطبيق بس.</div>' +
+        '<div class="notice warn" style="margin:10px 0"><strong>الموديلات:</strong> المفاتيح المجانية من Google AI Studio مش بتغطي موديلات pro ولا موديلات الصوت والصور — التطبيق بيستخدم موديلات flash النصية بس (بيبدأ بـ gemini-2.5-flash، وبعده 2.0-flash، وبعده 2.0-flash-lite).</div>' +
         '<label class="lbl">مفتاح API</label>' +
         '<input id="gemKey" type="password" autocomplete="off" spellcheck="false" value="' + esc(k) + '" placeholder="الصق المفتاح هنا" style="direction:ltr">' +
         '<div class="sub" style="margin-top:4px">المفتاح بيفضل مكتوب هنا للجلسة دي بس، فمش هتحتاج تكتبه تاني إلا لو قفلت التاب.</div>' +
