@@ -101,7 +101,7 @@ input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .field > label{font-size:12.5px;font-weight:700;color:var(--ink-2)}
 .field .hint{font-size:11.5px;color:var(--muted);font-weight:400}
-input[type=text],input[type=date],input[type=number],input[type=file],select,textarea{
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=file],select,textarea{
   width:100%;padding:9px 11px;border:1px solid var(--line-2);border-radius:10px;background:#fff;
   outline:none;transition:.15s;
 }
@@ -407,3 +407,18 @@ table.leads td input,table.leads td select{font-size:12.5px;padding:6px 8px;bord
   .wa-run{min-height:44px;width:100%;font-size:13.5px}
   .wa-run.sm{width:auto;min-width:78px}
 }
+
+/* Gemini */
+.gem-run{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;margin-inline-start:6px;min-height:36px;padding:0 12px;border-radius:9px;background:#fff;color:#4b3aa8;border:1px solid #b9aef0;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.gem-run:hover{background:#f1eefc}
+.gem-panel{margin-top:8px;border:1px solid #cfc7f5;background:#faf9ff;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.7}
+.gem-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.gem-x{cursor:pointer;font-size:18px;padding:0 6px}
+.gem-body{white-space:normal;max-height:260px;overflow:auto}
+.gem-err{color:#9b2c24}
+.gem-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gem-note{font-size:11px;color:var(--muted);margin-top:6px}
+.gem-spin{display:inline-block;width:12px;height:12px;border:2px solid #cfc7f5;border-top-color:#4b3aa8;border-radius:50%;animation:gspin .8s linear infinite;vertical-align:middle}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.lbl{display:block;font-size:12.5px;font-weight:700;margin:6px 0 4px}
+@media (max-width:760px){.gem-run{min-height:44px;width:100%;margin-inline-start:0;font-size:13.5px}}
