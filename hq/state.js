@@ -481,6 +481,12 @@
   App.GEMINI_KEY_STORE = 'as_studio_hq_gemini_key';
   App.GEMINI_MODEL_STORE = 'as_studio_hq_gemini_model';
   App.DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+  App.isTextModel = function (m) {
+    const n = String(m || '').toLowerCase();
+    if (!n) return false;
+    if (/tts|audio|speech|live|embedding|embed-|imagen|image|veo|aqa|learnlm|vision-ocr/.test(n)) return false;
+    return /^gemini-|^gemma-/.test(n);
+  };
 
   App.geminiKey = function () {
     try { return localStorage.getItem(App.GEMINI_KEY_STORE) || ''; } catch (e) { return ''; }
@@ -492,7 +498,11 @@
     } catch (e) {}
   };
   App.geminiModel = function () {
-    try { return localStorage.getItem(App.GEMINI_MODEL_STORE) || App.DEFAULT_GEMINI_MODEL; } catch (e) { return App.DEFAULT_GEMINI_MODEL; }
+    try {
+      const saved = localStorage.getItem(App.GEMINI_MODEL_STORE);
+      if (saved && App.isTextModel(saved)) return saved;
+      return App.DEFAULT_GEMINI_MODEL;
+    } catch (e) { return App.DEFAULT_GEMINI_MODEL; }
   };
   App.setGeminiModel = function (m) {
     try { localStorage.setItem(App.GEMINI_MODEL_STORE, String(m || App.DEFAULT_GEMINI_MODEL).trim()); } catch (e) {}
@@ -514,7 +524,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09k';
+  App.BUILD = '2026-12-09m';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
@@ -535,7 +545,7 @@
 
   App.GEMINI_MODELS_STORE = 'as_studio_hq_gemini_models';
   App.cachedModels = function () {
-    try { return JSON.parse(localStorage.getItem(App.GEMINI_MODELS_STORE) || '[]'); } catch (e) { return []; }
+    try { return (JSON.parse(localStorage.getItem(App.GEMINI_MODELS_STORE) || '[]') || []).filter(App.isTextModel); } catch (e) { return []; }
   };
   App.listGeminiModels = async function () {
     const key = App.geminiKey();
@@ -550,14 +560,16 @@
     const list = ((data && data.models) || [])
       .filter((m) => (m.supportedGenerationMethods || []).indexOf('generateContent') > -1)
       .map((m) => String(m.name || m.baseModelId || '').replace(/^\/?models\//, '').trim())
-      .filter(Boolean);
+      .filter(Boolean)
+      .filter(App.isTextModel);
     try { localStorage.setItem(App.GEMINI_MODELS_STORE, JSON.stringify(list)); } catch (e) {}
     return list;
   };
   App.pickGeminiModel = function (list) {
-    const pref = ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-1.5-flash'];
-    for (const m of pref) if (list.indexOf(m) > -1) return m;
-    return list[0] || '';
+    const safe = (list || []).filter(App.isTextModel);
+    const pref = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-1.5-flash'];
+    for (const m of pref) if (safe.indexOf(m) > -1) return m;
+    return safe[0] || '';
   };
 
   function imgParts(text, image) {
@@ -620,6 +632,7 @@
     App.geminiUsed = first;
     App.geminiSwitched = '';
     const busy = (e) => (e.code === 'api' && (e.status === 503 || e.status === 429)) || e.code === 'network' || e.code === 'timeout';
+    const wrongKind = (e) => e.code === 'api' && e.status === 400 && /modality|not supported|only supports|text-out|response_?modalities/i.test(e.message || '');
     const image = (opts && opts.image) || null;
     const attempt = async (model, retries) => {
       const waits = [2000, 5000];
@@ -634,10 +647,10 @@
     let firstErr;
     try { return await attempt(first, 2); }
     catch (err) {
-      if (!((err.code === 'api' && err.status === 404) || busy(err))) throw err;
+      if (!((err.code === 'api' && err.status === 404) || wrongKind(err) || busy(err))) throw err;
       firstErr = err;
     }
-    say('بجرّب موديل تاني من قايمتك…');
+    say(wrongKind(firstErr) ? 'الموديل ' + first + ' مش بيرد نص (موديل صوت أو صور) — بجرّب موديل تاني…' : 'بجرّب موديل تاني من قايمتك…');
     let list = App.cachedModels();
     if (!list.length || firstErr.status === 404) {
       try { list = await App.listGeminiModels(); } catch (e2) {
@@ -657,7 +670,7 @@
         return out;
       } catch (e) {
         lastErr = e;
-        if (!((e.code === 'api' && e.status === 404) || busy(e))) throw e;
+        if (!((e.code === 'api' && e.status === 404) || wrongKind(e) || busy(e))) throw e;
       }
     }
     const fin = new Error('جوجل مشغول دلوقتي وجرّبت ' + (order.length + 1) + ' موديلات من غير نتيجة. استنى دقيقة وجرّب تاني. آخر خطأ: ' + App.errText(lastErr));
