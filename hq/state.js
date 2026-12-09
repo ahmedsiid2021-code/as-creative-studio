@@ -1,0 +1,479 @@
+/* ===== state.js — data model, storage, seed, CRUD ===== */
+(function () {
+  const App = (window.App = window.App || {});
+
+  App.STORAGE_KEY = 'as_studio_hq_v1';
+  App.VERSION = 1;
+
+  App.STATUSES = [
+    { id: 'new', label: 'جديدة', color: '#3f6fd8' },
+    { id: 'progress', label: 'قيد التنفيذ', color: '#c07a12' },
+    { id: 'review', label: 'بانتظار المراجعة', color: '#7a52c7' },
+    { id: 'done', label: 'مكتملة', color: '#1f7a4d' }
+  ];
+
+  App.AVAILABILITY = ['متاح', 'مشغول', 'في اجتماع', 'إجازة', 'غير متاح'];
+
+  App.PERSON_TYPES = {
+    character: { label: 'شخصية عرض', hint: 'تمثيل بصري لشخص في الفريق. لا حساب، ولا يستقبل رسائل.', cls: 'char' },
+    human: { label: 'شخص حقيقي بحساب', hint: 'شخص حقيقي يعمل معك (لك حساب خارجي أو سيتصل لاحقًا).', cls: 'human' },
+    assistant: { label: 'مساعد ذكاء اصطناعي متصل', hint: 'لا يمكن اختياره إلا بعد ربط تكامل فعلي. غير متاح في هذه النسخة.', cls: 'ai' }
+  };
+
+  App.LEAD_STAGES = ['جديد', 'تم التواصل', 'عرض سعر مرسل', 'تفاوض', 'عميل', 'مرفوض'];
+
+  App.INTEGRATIONS = [
+    { id: 'whatsapp', name: 'واتساب', icon: '💬', desc: 'إرسال رسائل للعملاء ومتابعتهم', connected: false },
+    { id: 'instagram', name: 'إنستغرام', icon: '📸', desc: 'نشر التصاميم وجدولة المحتوى', connected: false },
+    { id: 'facebook', name: 'فيسبوك', icon: '👍', desc: 'إدارة صفحة الاستوديو والإعلانات', connected: false },
+    { id: 'email', name: 'البريد الإلكتروني', icon: '✉️', desc: 'إرسال عروض الأسعار والمتابعات', connected: false },
+    { id: 'gcal', name: 'تقويم جوجل', icon: '📅', desc: 'قراءة الاجتماعات وإضافة المواعيد', connected: false },
+    { id: 'ai', name: 'مساعد ذكاء اصطناعي', icon: '🤖', desc: 'تنفيذ مهام فعلية داخل المكتب', connected: false }
+  ];
+
+  /* ---------- helpers ---------- */
+  App.uid = function (p) {
+    return (p || 'id') + '-' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  };
+  App.pad2 = (n) => String(n).padStart(2, '0');
+  App.toISO = function (d) {
+    return d.getFullYear() + '-' + App.pad2(d.getMonth() + 1) + '-' + App.pad2(d.getDate());
+  };
+  App.today = () => App.toISO(new Date());
+  App.isoOffset = function (days) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + days);
+    return App.toISO(d);
+  };
+  App.dayDiff = function (iso) {
+    if (!iso) return null;
+    const a = new Date(iso + 'T12:00:00');
+    const b = new Date();
+    b.setHours(12, 0, 0, 0);
+    return Math.round((a - b) / 86400000);
+  };
+  App.fmtDate = function (iso) {
+    if (!iso) return 'بدون تاريخ';
+    const d = new Date(iso + 'T12:00:00');
+    const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  };
+  App.fmtWhen = function (isoStamp) {
+    if (!isoStamp) return '';
+    const d = new Date(isoStamp);
+    const diff = Math.round((Date.now() - d.getTime()) / 60000);
+    if (diff < 1) return 'الآن';
+    if (diff < 60) return 'قبل ' + diff + ' دقيقة';
+    if (diff < 1440) return 'قبل ' + Math.round(diff / 60) + ' ساعة';
+    return App.fmtDate(App.toISO(d));
+  };
+  App.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  };
+  App.initial = (name) => (String(name || '؟').trim().split(/\s+/)[0] || '؟').slice(0, 1);
+
+  /* ---------- seed ---------- */
+  App.seed = function () {
+    const depts = [
+      { id: 'd-sales', name: 'المبيعات وتطوير الأعمال', color: '#3f6fd8', note: 'حسابات العملاء والعروض' },
+      { id: 'd-mkt', name: 'التسويق والمحتوى', color: '#c07a12', note: 'الاستراتيجية والنصوص والتنفيذ' },
+      { id: 'd-design', name: 'التصميم البصري', color: '#7a52c7', note: 'التصاميم والريتوش والفيديو' },
+      { id: 'd-ads', name: 'الإعلانات المدفوعة', color: '#b3352f', note: 'الحملات والاستهداف والميزانية' },
+      { id: 'd-ops', name: 'العمليات', color: '#12695a', note: 'سير العمل والتسليمات' },
+      { id: 'd-hr', name: 'الموارد البشرية', color: '#2f7d9b', note: 'المتدربون والاتفاقيات' },
+      { id: 'd-fin', name: 'المالية', color: '#8a6d3b', note: 'المصروفات والأسعار' }
+    ];
+
+    const people = [
+      { name: 'عمر', role: 'مساعد المبيعات وتطوير الأعمال وحسابات العملاء', deptId: 'd-sales', color: '#3f6fd8', resp: ['متابعة العملاء المحتملين على كهامست ومستقل', 'إعداد عروض الأسعار والردود الأولى', 'تسجيل كل تواصل في سجل العملاء'] },
+      { name: 'مريم', role: 'مديرة تنفيذ التسويق', deptId: 'd-mkt', color: '#c07a12', resp: ['إدارة تنفيذ حملات العملاء', 'مراجعة النصوص قبل التسليم', 'تنسيق التسليم بين الأقسام'] },
+      { name: 'سلمى', role: 'أخصائية استراتيجية السوشيال ميديا وكتابة المحتوى', deptId: 'd-mkt', color: '#a9701a', resp: ['خطة المحتوى الأسبوعية', 'كتابة النصوص والسيناريوهات', 'دراسة المنافسين'] },
+      { name: 'يوسف', role: 'مساعد التصميم البصري', deptId: 'd-design', color: '#7a52c7', resp: ['تحويل صورة المنتج إلى إعلان جاهز', 'الريتوش قبل/بعد', 'تجهيز الملفات بالمقاسات المطلوبة'] },
+      { name: 'كريم', role: 'أخصائي الإعلانات المدفوعة', deptId: 'd-ads', color: '#b3352f', resp: ['إعداد الحملات والاستهداف', 'متابعة الميزانية والنتائج', 'تقارير الأداء الأسبوعية'] },
+      { name: 'ندى', role: 'مديرة تنفيذ العمليات', deptId: 'd-ops', color: '#12695a', resp: ['متابعة مواعيد التسليم', 'توثيق سير العمل', 'إزالة العوائق بين الأقسام'] },
+      { name: 'ليلى', role: 'مسؤولة الموارد البشرية', deptId: 'd-hr', color: '#2f7d9b', resp: ['استقطاب المتدربين', 'مراجعة الاتفاقيات', 'متابعة التزام الفريق'] },
+      { name: 'زياد', role: 'مساعد الإدارة المالية', deptId: 'd-fin', color: '#8a6d3b', resp: ['تسجيل المصروفات والإيرادات', 'تسعير الخدمات', 'متابعة المستحقات'] }
+    ].map((p, i) => ({
+      id: 'p-' + (i + 1),
+      name: p.name,
+      role: p.role,
+      deptId: p.deptId,
+      type: 'character',
+      availability: 'متاح',
+      responsibilities: p.resp,
+      color: p.color,
+      sample: true,
+      accountEmail: '',
+      note: ''
+    }));
+
+    const T = App.isoOffset;
+    const tasks = [
+      { title: 'تصميم ٥ إعلانات لمنتج عطر Hawas', project: 'حملة Hawas', ownerId: 'p-4', deptId: 'd-design', due: T(1), status: 'progress', output: '٥ صور 1080×1350 + نسخة مربعة، مع الحفاظ على شكل المنتج', decision: false },
+      { title: 'مراجعة تعديل صور قبل/بعد لعميل تصوير', project: 'ريتوش شخصي', ownerId: 'p-4', deptId: 'd-design', due: T(0), status: 'review', output: 'ملف نهائي + صورة مقارنة قبل/بعد', decision: true },
+      { title: 'عرض سعر لعميل مكتب محاسبة (٥ تصميمات)', project: 'مكتب النور للمحاسبة', ownerId: 'p-1', deptId: 'd-sales', due: T(2), status: 'new', output: 'رسالة عرض سعر جاهزة للإرسال (٢٠٠ ج للخمسة)', decision: false },
+      { title: 'خطة محتوى أسبوع لصفحة A.S. Creative Studio', project: 'محتوى الاستوديو', ownerId: 'p-3', deptId: 'd-mkt', due: T(-1), status: 'progress', output: 'جدول ٧ منشورات + نصوص كل منشور', decision: false },
+      { title: 'تجهيز حملة إعلانية ٣ أيام بميزانية ١٥٠٠ ج', project: 'حملة فيسبوك', ownerId: 'p-5', deptId: 'd-ads', due: T(4), status: 'new', output: 'خطة استهداف + ميزانية تفصيلية للاعتماد', decision: true },
+      { title: 'تسليم فيديو إعلاني ١٥ ثانية لمكتب محاماة', project: 'إعلان مكتب محاماة', ownerId: 'p-2', deptId: 'd-mkt', due: T(1), status: 'review', output: 'فيديو MP4 1080×1920 + نسخة بدون صوت', decision: true },
+      { title: 'تحديث ملف أسعار الخدمات', project: 'تسعير', ownerId: 'p-6', deptId: 'd-ops', due: T(-3), status: 'done', output: 'ملف PDF محدّث بالأسعار الحالية', decision: false },
+      { title: 'متابعة ٣ عملاء محتملين من كهامست', project: 'جذب العملاء', ownerId: 'p-1', deptId: 'd-sales', due: T(0), status: 'progress', output: 'سجل متابعة محدّث لكل عميل', decision: false },
+      { title: 'مراجعة طلب تدريب مصمم مبتدئ', project: 'فريق', ownerId: 'p-7', deptId: 'd-hr', due: T(6), status: 'new', output: 'قرار قبول أو رفض مع سبب', decision: true },
+      { title: 'تسجيل مصروفات نوفمبر', project: 'محاسبة', ownerId: 'p-8', deptId: 'd-fin', due: T(-5), status: 'done', output: 'جدول مصروفات نوفمبر', decision: false }
+    ].map((t, i) => ({
+      id: 't-' + (i + 1),
+      title: t.title,
+      project: t.project,
+      ownerId: t.ownerId,
+      deptId: t.deptId,
+      due: t.due,
+      status: t.status,
+      output: t.output,
+      decision: !!t.decision,
+      notes: '',
+      sample: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      handovers: []
+    }));
+
+    tasks[5].handovers = [{
+      id: App.uid('h'),
+      fromDeptId: 'd-mkt',
+      toDeptId: 'd-mkt',
+      fromPersonId: 'p-3',
+      toPersonId: 'p-2',
+      delivered: 'نص وسيناريو الفيديو (٣ مشاهد) + مراجع بصرية',
+      nextOwnerId: 'p-2',
+      note: 'التسليم داخلي داخل قسم التسويق للمراجعة قبل الإرسال',
+      at: new Date(Date.now() - 86400000).toISOString()
+    }];
+
+    const leads = [
+      { name: 'مكتب النور للمحاسبة', contact: 'أ/ خالد', stage: 'عرض سعر مرسل', last: T(-4), next: 'متابعة العرض وسؤال عن القرار', nextDate: T(1), note: 'مهتم بإعلان واحد لتجربة' },
+      { name: 'عيادة د. هالة — أسنان', contact: 'د. هالة', stage: 'تم التواصل', last: T(-2), next: 'إرسال تصميم تجريبي مجاني', nextDate: T(-1), note: 'طلبت عينة قبل الدفع' },
+      { name: 'متجر أثاث المنزل', contact: 'صاحب المتجر', last: T(-6), stage: 'جديد', next: 'أول رسالة تعريف بالخدمة', nextDate: T(0), note: 'من تعليقات فيسبوك' },
+      { name: 'أكسونيد ERP', contact: 'م. سامي', stage: 'تفاوض', last: T(-1), next: 'اجتماع مراجعة الإعلانات السابقة', nextDate: T(3), note: 'عميل سابق، يريد باقة شهرية' }
+    ].map((l, i) => ({
+      id: 'l-' + (i + 1), name: l.name, contact: l.contact, stage: l.stage,
+      lastContact: l.last, nextAction: l.next, nextDate: l.nextDate, note: l.note, sample: true
+    }));
+
+    return {
+      version: App.VERSION,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      owner: { name: 'أحمد سعيد', studio: 'A.S. Creative Studio', role: 'المؤسس والمالك' },
+      settings: { sampleBannerDismissed: false, labels3d: true, defaultView: 'office' },
+      departments: depts,
+      people: people,
+      tasks: tasks,
+      leads: leads,
+      log: [
+        { id: App.uid('log'), at: new Date().toISOString(), actor: 'owner', kind: 'seed', text: 'تم إنشاء مساحة العمل ببيانات تجريبية' }
+      ]
+    };
+  };
+
+  /* ---------- storage ---------- */
+  App.load = function () {
+    try {
+      const raw = localStorage.getItem(App.STORAGE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !data.people) return null;
+      return data;
+    } catch (e) {
+      console.warn('read failed', e);
+      return null;
+    }
+  };
+
+  App.save = function () {
+    App.state.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(App.STORAGE_KEY, JSON.stringify(App.state));
+      App.lastSaved = new Date();
+      if (App.onSaved) App.onSaved();
+      return true;
+    } catch (e) {
+      console.error('save failed', e);
+      if (App.toast) App.toast('تعذّر الحفظ في المتصفح: ' + e.message);
+      return false;
+    }
+  };
+
+  App.log = function (kind, text, refId) {
+    App.state.log.unshift({
+      id: App.uid('log'),
+      at: new Date().toISOString(),
+      actor: 'owner',
+      kind: kind,
+      refId: refId || '',
+      text: text
+    });
+    if (App.state.log.length > 300) App.state.log.length = 300;
+  };
+
+  App.init = function () {
+    const loaded = App.load();
+    if (loaded) {
+      App.state = loaded;
+      App.state.departments = App.state.departments || [];
+      App.state.people = App.state.people || [];
+      App.state.tasks = App.state.tasks || [];
+      App.state.leads = App.state.leads || [];
+      App.state.log = App.state.log || [];
+      App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office' }, App.state.settings || {});
+      App.fresh = false;
+    } else {
+      App.state = App.seed();
+      App.save();
+      App.fresh = true;
+    }
+    return App.state;
+  };
+
+  /* ---------- lookups ---------- */
+  App.person = (id) => App.state.people.find((p) => p.id === id);
+  App.dept = (id) => App.state.departments.find((d) => d.id === id);
+  App.task = (id) => App.state.tasks.find((t) => t.id === id);
+  App.deptName = (id) => (App.dept(id) || {}).name || 'بدون قسم';
+  App.deptColor = (id) => (App.dept(id) || {}).color || '#8b948f';
+  App.personName = (id) => (App.person(id) || {}).name || 'بدون مسؤول';
+  App.statusLabel = (id) => (App.STATUSES.find((s) => s.id === id) || {}).label || id;
+  App.statusColor = (id) => (App.STATUSES.find((s) => s.id === id) || {}).color || '#8b948f';
+  App.tasksOfPerson = (pid) => App.state.tasks.filter((t) => t.ownerId === pid && t.status !== 'done');
+  App.peopleOfDept = (did) => App.state.people.filter((p) => p.deptId === did);
+
+  App.personLastUpdate = function (pid) {
+    const logs = App.state.log.filter((l) => l.refId === pid);
+    if (logs.length) return logs[0];
+    const p = App.person(pid);
+    if (p && p.note) return { at: p.updatedAt || p.createdAt, text: p.note, actor: 'owner' };
+    return null;
+  };
+
+  /* ---------- people ---------- */
+  App.addPerson = function (data) {
+    const p = {
+      id: App.uid('p'),
+      name: data.name || 'بدون اسم',
+      role: data.role || '',
+      deptId: data.deptId || (App.state.departments[0] || {}).id || '',
+      type: data.type || 'character',
+      availability: data.availability || 'متاح',
+      responsibilities: data.responsibilities || [],
+      color: data.color || '#12695a',
+      accountEmail: data.accountEmail || '',
+      note: data.note || '',
+      sample: !!data.sample,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    App.state.people.push(p);
+    App.log('person-add', 'أضفت ' + p.name + ' إلى الفريق', p.id);
+    App.save();
+    return p;
+  };
+
+  App.updatePerson = function (id, patch) {
+    const p = App.person(id);
+    if (!p) return null;
+    Object.assign(p, patch, { updatedAt: new Date().toISOString() });
+    App.log('person-edit', 'عدّلت بيانات ' + p.name, p.id);
+    App.save();
+    return p;
+  };
+
+  App.deletePerson = function (id) {
+    const p = App.person(id);
+    if (!p) return;
+    App.state.people = App.state.people.filter((x) => x.id !== id);
+    App.state.tasks.forEach((t) => {
+      if (t.ownerId === id) {
+        t.ownerId = '';
+        t.notes = (t.notes || '') + (t.notes ? ' · ' : '') + 'المسؤول السابق (' + p.name + ') حُذف من الفريق';
+      }
+    });
+    App.log('person-del', 'حذفت ' + p.name + ' من الفريق', id);
+    App.save();
+  };
+
+  /* ---------- departments ---------- */
+  App.addDept = function (data) {
+    const d = {
+      id: App.uid('d'),
+      name: data.name || 'قسم جديد',
+      color: data.color || '#12695a',
+      note: data.note || ''
+    };
+    App.state.departments.push(d);
+    App.log('dept-add', 'أضفت قسم ' + d.name, d.id);
+    App.save();
+    return d;
+  };
+  App.updateDept = function (id, patch) {
+    const d = App.dept(id);
+    if (!d) return;
+    Object.assign(d, patch);
+    App.log('dept-edit', 'عدّلت قسم ' + d.name, d.id);
+    App.save();
+  };
+  App.deleteDept = function (id) {
+    const d = App.dept(id);
+    if (!d) return;
+    App.state.departments = App.state.departments.filter((x) => x.id !== id);
+    App.state.people.forEach((p) => { if (p.deptId === id) p.deptId = ''; });
+    App.state.tasks.forEach((t) => { if (t.deptId === id) t.deptId = ''; });
+    App.log('dept-del', 'حذفت قسم ' + d.name, id);
+    App.save();
+  };
+
+  /* ---------- tasks ---------- */
+  App.addTask = function (data) {
+    const t = {
+      id: App.uid('t'),
+      title: data.title || 'مهمة بدون عنوان',
+      project: data.project || '',
+      ownerId: data.ownerId || '',
+      deptId: data.deptId || (App.person(data.ownerId) || {}).deptId || '',
+      due: data.due || App.today(),
+      status: data.status || 'new',
+      output: data.output || '',
+      decision: !!data.decision,
+      notes: data.notes || '',
+      handovers: [],
+      sample: !!data.sample,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    App.state.tasks.unshift(t);
+    App.log('task-add', 'أضفت مهمة "' + t.title + '" وأسندتها إلى ' + App.personName(t.ownerId), t.ownerId || t.id);
+    App.save();
+    return t;
+  };
+
+  App.updateTask = function (id, patch) {
+    const t = App.task(id);
+    if (!t) return null;
+    Object.assign(t, patch, { updatedAt: new Date().toISOString() });
+    App.save();
+    return t;
+  };
+
+  App.moveTask = function (id, status) {
+    const t = App.task(id);
+    if (!t || t.status === status) return;
+    const from = App.statusLabel(t.status);
+    t.status = status;
+    t.updatedAt = new Date().toISOString();
+    App.log('task-move', 'نقلت "' + t.title + '" من ' + from + ' إلى ' + App.statusLabel(status), t.ownerId || t.id);
+    App.save();
+  };
+
+  App.addHandover = function (taskId, data) {
+    const t = App.task(taskId);
+    if (!t) return;
+    const h = {
+      id: App.uid('h'),
+      fromDeptId: data.fromDeptId || t.deptId,
+      toDeptId: data.toDeptId || t.deptId,
+      fromPersonId: data.fromPersonId || t.ownerId,
+      toPersonId: data.toPersonId || '',
+      delivered: data.delivered || '',
+      nextOwnerId: data.nextOwnerId || '',
+      note: data.note || '',
+      at: new Date().toISOString()
+    };
+    t.handovers = t.handovers || [];
+    t.handovers.push(h);
+    if (h.toDeptId) t.deptId = h.toDeptId;
+    if (h.nextOwnerId) t.ownerId = h.nextOwnerId;
+    t.updatedAt = new Date().toISOString();
+    App.log('handover', 'سجّلت تسليم "' + t.title + '" إلى ' + App.deptName(h.toDeptId), t.ownerId || t.id);
+    App.save();
+    return h;
+  };
+
+  App.deleteTask = function (id) {
+    const t = App.task(id);
+    App.state.tasks = App.state.tasks.filter((x) => x.id !== id);
+    App.log('task-del', 'حذفت مهمة "' + (t ? t.title : id) + '"', id);
+    App.save();
+  };
+
+  /* ---------- leads ---------- */
+  App.addLead = function (data) {
+    const l = {
+      id: App.uid('l'),
+      name: data.name || 'عميل بدون اسم',
+      contact: data.contact || '',
+      stage: data.stage || 'جديد',
+      lastContact: data.lastContact || App.today(),
+      nextAction: data.nextAction || '',
+      nextDate: data.nextDate || '',
+      note: data.note || '',
+      sample: !!data.sample
+    };
+    App.state.leads.unshift(l);
+    App.log('lead-add', 'أضفت عميلًا محتملًا: ' + l.name, l.id);
+    App.save();
+    return l;
+  };
+  App.updateLead = function (id, patch) {
+    const l = App.state.leads.find((x) => x.id === id);
+    if (!l) return;
+    Object.assign(l, patch);
+    App.save();
+  };
+  App.deleteLead = function (id) {
+    const l = App.state.leads.find((x) => x.id === id);
+    App.state.leads = App.state.leads.filter((x) => x.id !== id);
+    App.log('lead-del', 'حذفت عميلًا محتملًا: ' + (l ? l.name : id), id);
+    App.save();
+  };
+
+  /* ---------- today buckets ---------- */
+  App.todayBuckets = function () {
+    const late = [], today = [], decision = [];
+    App.state.tasks.forEach((t) => {
+      if (t.status === 'done') return;
+      const diff = App.dayDiff(t.due);
+      if (diff !== null && diff < 0) late.push(t);
+      else if (diff === 0) today.push(t);
+      if (t.decision || t.status === 'review') decision.push(t);
+    });
+    const byDue = (a, b) => String(a.due).localeCompare(String(b.due));
+    return { late: late.sort(byDue), today: today.sort(byDue), decision: decision.sort(byDue) };
+  };
+
+  /* ---------- import / export ---------- */
+  App.exportJSON = function () {
+    return JSON.stringify(App.state, null, 2);
+  };
+  App.exportFile = function () {
+    const blob = new Blob([App.exportJSON()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'as-creative-studio-hq-' + App.today() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    App.log('export', 'صدّرت نسخة JSON من مساحة العمل');
+    App.save();
+  };
+  App.importJSON = function (text) {
+    const data = JSON.parse(text);
+    if (!data || !Array.isArray(data.people) || !Array.isArray(data.tasks)) {
+      throw new Error('الملف لا يحتوي على مساحة عمل صالحة (people/tasks مفقودة)');
+    }
+    App.state = data;
+    App.state.departments = data.departments || [];
+    App.state.leads = data.leads || [];
+    App.state.log = data.log || [];
+    App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office' }, data.settings || {});
+    App.log('import', 'استوردت مساحة عمل من ملف JSON');
+    App.save();
+  };
+})();
