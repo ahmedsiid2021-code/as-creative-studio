@@ -329,7 +329,7 @@
         '<div class="gem-actions"><button class="btn btn-primary btn-sm" data-gem-save="1">احفظ كتسليم</button>' +
         '<button class="btn btn-sm" data-gem-close="1">إغلاق</button></div>' +
         (App.geminiSwitched ? '<p class="gem-note">اللي رد: ' + esc(App.geminiUsed) + ' (جوجل كان مشغول على ' + esc(App.geminiSwitched.split(' ← ')[0]) + ')</p>' : '<p class="gem-note">الموديل: ' + esc(App.geminiUsed) + '</p>') +
-        '<p class="gem-note">' + GEM_NOTE + ' «احفظ كتسليم» بيسجل النتيجة في سجل تسليم المهمة باسم ' + esc(owner.name || 'المسؤول') + ' ووقتها، وينقلها لـ«بانتظار المراجعة».</p>';
+        '<p class="gem-note">' + GEM_NOTE + ' «احفظ كتسليم» بيسجل النتيجة في سجل تسليم المهمة باسم ' + esc(owner.name || 'المسؤول') + ' ووقتها، وينقلها لـ«بانتظار المراجعة». ولو آخر الرد فيه سطر [[NEXT]] باسم زميل، بيتعمل له مهمة متابعة — المهمة دي لسه محتاجة تشغيل، مش بتشتغل لوحدها.</p>';
       panel.querySelector('.gem-x').addEventListener('click', () => gemClose(panel));
       panel.querySelector('[data-gem-close]').addEventListener('click', () => gemClose(panel));
       panel.querySelector('[data-gem-save]').addEventListener('click', () => { App.saveGeminiAsDelivery(taskId, text); });
@@ -349,7 +349,7 @@
     const t = App.task(taskId);
     if (!t) return;
     const owner = App.person(t.ownerId) || {};
-    App.addHandover(taskId, {
+    const h = App.addHandover(taskId, {
       fromPersonId: t.ownerId,
       toPersonId: t.ownerId,
       delivered: 'مسودة جيمناي (' + (owner.name || 'المسؤول') + '):\n' + String(text || '').slice(0, 4000),
@@ -358,7 +358,14 @@
     });
     App.moveTask(taskId, 'review');
     App.renderAll();
-    App.toast('اتحفظ كتسليم باسم ' + (owner.name || 'المسؤول') + '، والمهمة بقت بانتظار المراجعة');
+    const fwd = ((t.forwards || []).filter((f) => h && f.handoverId === h.id)[0]) || null;
+    if (fwd) {
+      App.toast('اتحفظ كتسليم، واتعملت مهمة متابعة لـ ' + App.personName(fwd.toPersonId) + ' — لسه محتاجة تشغيل، مش اتشغلت لوحدها. افتح المهمة واضغط «شغّلها بجيمناي».');
+    } else if (h && h.autoNote) {
+      App.toast('اتحفظ كتسليم — مفيش تحويل تلقائي: ' + h.autoNote);
+    } else {
+      App.toast('اتحفظ كتسليم باسم ' + (owner.name || 'المسؤول') + '، والمهمة بقت بانتظار المراجعة (مفيش زميل اتحدد للخطوة الجاية)');
+    }
   };
 
   /* ---------- Handoff chain: 2-4 people, Gemini (or manual copy/paste) runs each step under that person's role ---------- */
