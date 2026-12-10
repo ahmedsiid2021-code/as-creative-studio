@@ -210,7 +210,8 @@
           due: App.isoISO ? App.isoISO(3) : App.isoOffset(3),
           status: 'new',
           output: t.output,
-          notes: 'مُحوّل من تسليم ' + fromName + ' في مهمة "' + t.title + '".\n\nالتسليم السابق:\n' + String(h.delivered || '') + (note ? '\n\nملاحظة التحويل: ' + note : '')
+          notes: 'مُحوّل من تسليم ' + fromName + ' في مهمة "' + t.title + '".\n\nالتسليم السابق:\n' + String(h.delivered || '') + (note ? '\n\nملاحظة التحويل: ' + note : ''),
+          carry: { fromName: fromName, fromTaskId: t.id, why: note || '', delivered: String(h.delivered || '') }
         });
         t.forwards = t.forwards || [];
         t.forwards.push({ handoverId: h.id, fromPersonId: h.fromPersonId, toPersonId: pid, note: note, newTaskId: nt.id, at: new Date().toISOString() });
@@ -249,7 +250,13 @@
       (h.note ? '<p>ملاحظة: ' + esc(h.note) + '</p>' : '') +
       '<div class="h-acts"><button class="btn btn-sm" data-dh-ask="' + esc(h.id) + '">ناقش</button>' +
       '<details class="h-more"><summary>تحويل يدوي</summary><button class="btn btn-sm" data-dh-fwd="' + esc(h.id) + '">حوّل التسليم لزميل</button></details></div>' +
-      ((d.forwards || []).filter((f) => f.handoverId === h.id).map((f) => '<p class="h-fwd">↪ اتحوّل إلى ' + esc(App.personName(f.toPersonId)) + (f.auto ? ' تلقائيًا' : ' يدويًا') + (f.note ? ' — ' + esc(f.note) : '') + '</p>').join('')) +
+      ((d.forwards || []).filter((f) => f.handoverId === h.id).map((f) => {
+        const st = App.forwardStatus(f);
+        const nm = App.personName(f.toPersonId);
+        const tail = st === 'ran' ? ' — واتشغلت' : (st === 'gone' ? ' — المهمة دي اتحذفت' : ' — لسه محتاجة تشغيل (مش اتشغلت لوحدها)');
+        return '<p class="h-fwd">↪ اتعملت مهمة متابعة لـ ' + esc(nm) + (f.auto ? ' (تحويل تلقائي)' : ' (تحويل يدوي)') + esc(tail) + (f.note ? ' — ' + esc(f.note) : '') + '</p>' +
+          (st === 'pending' ? '<p class="h-fwd"><button class="btn btn-sm" data-open-task="' + esc(f.newTaskId) + '">افتح مهمة ' + esc(nm) + '</button></p>' : '');
+      }).join('')) +
       (h.autoNote ? '<p class="h-fwd h-stop">' + esc(h.autoNote) + '</p>' : '') +
       '</div>').join('');
 
@@ -296,6 +303,7 @@
     App.openModal(html, (root) => {
       $$('[data-dh-ask]', root).forEach((b) => b.addEventListener('click', () => App.openDeliveryThread(d.id, b.getAttribute('data-dh-ask'))));
       $$('[data-dh-fwd]', root).forEach((b) => b.addEventListener('click', () => App.openForwardDelivery(d.id, b.getAttribute('data-dh-fwd'))));
+      $$('[data-open-task]', root).forEach((b) => b.addEventListener('click', () => App.openTaskModal(b.getAttribute('data-open-task'))));
       const ownerSel = $('#tOwner', root);
       ownerSel.addEventListener('change', () => {
         const p = App.person(ownerSel.value);
