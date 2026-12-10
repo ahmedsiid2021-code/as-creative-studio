@@ -403,6 +403,7 @@
       output: data.output || '',
       decision: !!data.decision,
       notes: data.notes || '',
+      carry: data.carry || null,
       handovers: [],
       sample: !!data.sample,
       createdAt: new Date().toISOString(),
@@ -729,7 +730,8 @@
       output: t.output,
       notes: 'مُحوّل تلقائيًا من تسليم ' + (from.name || 'زميل') + ' في مهمة "' + t.title + '".' +
         (parsed.why ? '\nسبب التحويل: ' + parsed.why : '') +
-        '\n\nالتسليم السابق:\n' + String(h.delivered || '')
+        '\n\nالتسليم السابق:\n' + String(h.delivered || ''),
+      carry: { fromName: from.name || 'زميل', fromTaskId: t.id, why: parsed.why || '', delivered: String(h.delivered || '') }
     });
     nt.autoChain = { rootId: chain.rootId || t.id, depth: depth };
     t.forwards = t.forwards || [];
@@ -738,6 +740,14 @@
     App.log('handover-auto', 'حوّلت "' + t.title + '" تلقائيًا من ' + (from.name || 'زميل') + ' إلى ' + target.name + (parsed.why ? ' — ' + parsed.why : ''), target.id);
     App.save();
     return nt;
+  };
+
+  // a forward created a follow-up task: has that task actually been run yet?
+  App.forwardStatus = function (f) {
+    const nt = f && f.newTaskId ? App.task(f.newTaskId) : null;
+    if (!nt) return 'gone';
+    const ran = (nt.handovers || []).length > 0 || ['review', 'done', 'progress'].indexOf(nt.status) > -1;
+    return ran ? 'ran' : 'pending';
   };
 
   App.geminiPrompt = function (person, task) {
@@ -750,6 +760,9 @@
       'المطلوب الآن تنفيذ هذه المهمة فعليًا: "' + ((task && task.title) || '') + '".',
       (task && task.project) ? 'المشروع: ' + task.project + '.' : '',
       (task && task.output) ? 'المخرج المطلوب: ' + task.output + '.' : '',
+      (task && task.carry && task.carry.delivered) ? 'المهمة دي مكمّلة على شغل زميل: ' + (task.carry.fromName || 'زميل') + ' سلّم الخطوة اللي قبلها، وأنت مكمّل عليه — استخدم تفاصيل التسليم ده وابنِ عليه، ومتبدأش من الصفر.' : '',
+      (task && task.carry && task.carry.delivered) ? 'التسليم السابق:\n---\n' + String(task.carry.delivered).slice(0, 4000) + '\n---' : '',
+      (task && task.carry && task.carry.why) ? 'سبب التحويل: ' + task.carry.why : '',
       'اكتب بالمصري، ومعاك مخرج محدد جاهز للاستخدام (نص إعلان، كابشن، سكريبت، أو خطة قصيرة بأرقام) — مش خطة عامة ولا أسئلة توضيحية.',
       'لو ناقصك معلومة، افترض الأكثر منطقية واذكرها في سطر واحد، وابدأ مباشرة بالمخرج.',
       'وفي آخر ردك، بعد المخرج، ضيف سطر واحد بالظبط بالشكل ده ومفيش أي كلام بعده:',
@@ -758,7 +771,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09x2';
+  App.BUILD = '2026-12-09y';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
