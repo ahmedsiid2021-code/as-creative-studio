@@ -752,7 +752,7 @@
 
 
   /* ---------- shared company state: written by the external scheduled runs ---------- */
-  App.SHARED_URL = 'company-state.json';
+  App.SHARED_URL = 'data/company-state.json';
   App.SHARED_CACHE = 'as_studio_hq_shared_v1';
   App.shared = { status: 'idle', updatedAt: '', source: '', note: '', employees: [], chain: [], url: '', error: '' };
 
@@ -834,7 +834,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-11a';
+  App.BUILD = '2026-12-11b';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
