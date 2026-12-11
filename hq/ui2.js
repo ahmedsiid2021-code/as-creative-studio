@@ -55,15 +55,12 @@
         const se = App.sharedByPerson ? App.sharedByPerson(p) : null;
         if (!se) return '';
         const st = App.sharedStatus(se);
-        const idx = (App.shared.employees || []).indexOf(se);
         return '<div class="dsec sh-dsec"><h4>من التشغيل الخارجي</h4>' +
           '<div class="sh-line"><span class="sh-pill ' + st.cls + '">' + esc(st.label) + '</span>' +
-          (se.currentTask ? '<b>' + esc(se.currentTask.title || '') + '</b>' : '') + '</div>' +
-          (se.lastDelivery
-            ? '<p class="sub">آخر تسليم: ' + esc(se.lastDelivery.title || '') + ' — ' + esc(App.fmtSharedWhen(se.lastDelivery.at)) + '</p>' +
-              '<button class="btn btn-sm" id="drawerShOpen" data-sh-idx="' + idx + '">افتح التسليم</button>'
-            : '<p class="sub">مفيش تسليم من التشغيل الخارجي لسه.</p>') +
-          (se.handedTo ? '<p class="sub">↪ سلّم لـ ' + esc(se.handedTo.name || '') + (se.handedTo.why ? ' — ' + esc(se.handedTo.why) : '') + '</p>' : '') +
+          (se.stageKey ? '<b>' + esc(se.stage) + '</b>' : '') + '</div>' +
+          (se.since ? '<p class="sub">من ' + esc(App.fmtSharedWhen(se.since)) + '</p>' : '') +
+          (se.handedTo ? '<p class="sub">↪ سلّم لـ ' + esc(se.handedTo.name) + (se.handedTo.stage ? ' — ' + esc(se.handedTo.stage) : '') + '</p>' : '') +
+          '<p class="sub">تفاصيل الشغل مش بتتحط في الصفحة العامة.</p>' +
           '</div>';
       })() +
       '<div class="dsec"><h4>المسؤوليات</h4>' +
@@ -993,7 +990,7 @@
   };
 
 
-  /* ---------- «الشركة دلوقتي»: shared state view (read-only, fed from outside) ---------- */
+  /* ---------- «الشركة دلوقتي»: status-only feed from the external runs ---------- */
   App.SHARED_STATUS = {
     working: { label: 'شغّال دلوقتي', cls: 'is-working' },
     waiting: { label: 'مستني حد يسلّمه', cls: 'is-waiting' },
@@ -1005,7 +1002,7 @@
   App.fmtSharedWhen = function (iso) {
     if (!iso) return '';
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return String(iso);
+    if (isNaN(d.getTime())) return '';
     return App.fmtDate(App.toISO(d)) + ' · ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   };
 
@@ -1014,73 +1011,42 @@
     if (!host) return;
     const s = App.shared || {};
     const list = s.employees || [];
-    const head = '<div class="sh-head"><div><h3>الشركة دلوقتي</h3>' +
+    const sampleTag = s.sample ? '<span class="sh-sample">بيانات مثال</span>' : '';
+    const head = '<div class="sh-head"><div><h3>الشركة دلوقتي ' + sampleTag + '</h3>' +
       '<p class="sub" id="shSub">' + (s.updatedAt ? 'آخر تحديث ' + esc(App.fmtSharedWhen(s.updatedAt)) + (s.source ? ' · مصدر: ' + esc(s.source) : '') : 'لسه مفيش تحديث من التشغيل الخارجي') +
       (s.status === 'cached' ? ' · نسخة محفوظة في المتصفح' : '') + '</p></div>' +
       '<button class="btn btn-sm" id="shRefresh">تحديث الحالة</button></div>';
     if (!list.length) {
       host.innerHTML = head + '<p class="sh-empty">' +
-        (s.status === 'loading' ? 'بيقرأ حالة الشركة…' : 'مفيش حالة مشتركة لسه. الصفحة بتقرأ ملف <code>company-state.json</code> جنب الصفحة، والتشغيل الخارجي هو اللي بيكتبه.') +
+        (s.status === 'loading' ? 'بيقرأ حالة الشركة…' : 'مفيش حالة مشتركة لسه. الصفحة بتقرأ ملف <code>data/company-state.json</code> جنب الصفحة، والتشغيل الخارجي هو اللي بيكتبه.') +
         '</p>';
       const b = $('#shRefresh', host);
       if (b) b.addEventListener('click', () => App.loadSharedState());
       return;
     }
-    const cards = list.map((e, i) => {
+    const cards = list.map((e) => {
       const st = App.sharedStatus(e);
-      const mine = App.sharedByPerson(App.state.people.filter((p) => String(p.name).trim() === String(e.name).trim())[0]);
-      const task = e.currentTask || null;
-      const d = e.lastDelivery || null;
-      const to = e.handedTo || null;
       return '<article class="sh-card ' + st.cls + '">' +
         '<div class="sh-top"><span class="sh-dot"></span><b class="sh-name">' + esc(e.name) + '</b>' +
         '<span class="sh-pill ' + st.cls + '">' + esc(st.label) + '</span></div>' +
         (e.role ? '<div class="sh-role">' + esc(e.role) + '</div>' : '') +
-        (task ? '<div class="sh-task"><span>شغّال على</span><b>' + esc(task.title || '') + '</b>' +
-          (task.topic ? '<small>' + esc(task.topic) + '</small>' : '') + '</div>' : '') +
-        (d ? '<div class="sh-del">' +
-          (d.imageUrl ? '<img class="sh-thumb" src="' + esc(App.sharedAsset(d.imageUrl)) + '" alt="' + esc(d.imageAlt || 'صورة التسليم') + '" loading="lazy">' : '<span class="sh-thumb sh-thumb-empty">بدون صورة</span>') +
-          '<div class="sh-del-body"><b>' + esc(d.title || 'تسليم') + '</b>' +
-          (d.summary ? '<p>' + esc(String(d.summary).slice(0, 140)) + '</p>' : '') +
-          '<button class="btn btn-sm" data-sh-open="' + i + '">افتح التسليم</button></div></div>' : '') +
-        (to ? '<div class="sh-fwd">↪ سلّم لـ <b>' + esc(to.name || '') + '</b>' + (to.why ? ' — ' + esc(to.why) : '') +
-          (to.at ? '<small>' + esc(App.fmtSharedWhen(to.at)) + '</small>' : '') + '</div>' : '') +
+        ((e.status === 'working' || e.stageKey) ? '<div class="sh-stage"><span>المرحلة</span><b>' + esc(e.stage) + '</b>' +
+          (e.since ? '<small>' + esc(App.fmtSharedWhen(e.since)) + '</small>' : '') + '</div>' : '') +
+        (e.handedTo ? '<div class="sh-fwd">↪ سلّم لـ <b>' + esc(e.handedTo.name) + '</b>' +
+          (e.handedTo.stage ? ' — المرحلة الجاية: ' + esc(e.handedTo.stage) : '') +
+          (e.handedTo.at ? '<small>' + esc(App.fmtSharedWhen(e.handedTo.at)) + '</small>' : '') + '</div>' : '') +
+        (e.published && e.link ? '<div class="sh-fwd"><a href="' + esc(e.link) + '" target="_blank" rel="noopener noreferrer">المنشور بعد النشر</a></div>' : '') +
         '</article>';
     }).join('');
     const chain = (s.chain || []).length ? '<div class="sh-chain"><b>سلسلة التسليم:</b> ' + s.chain.map((c) =>
-      '<span class="sh-step">' + esc(c.from || '؟') + ' ← ' + esc(c.to || '؟') + (c.why ? ' <small>(' + esc(c.why) + ')</small>' : '') + '</span>').join('<span class="sh-arrow">·</span>') + '</div>' : '';
-    host.innerHTML = head + '<div class="sh-grid">' + cards + '</div>' + chain;
+      '<span class="sh-step">' + esc(c.from || '؟') + ' ← ' + esc(c.to || '؟') + (c.stage ? ' <small>(' + esc(c.stage) + ')</small>' : '') + '</span>').join('<span class="sh-arrow">·</span>') + '</div>' : '';
+    host.innerHTML = head + '<div class="sh-grid">' + cards + '</div>' + chain +
+      '<p class="sh-note">الحالة والمراحل بس. نصوص الكابشنات والبحث والتصميم مش بتظهر هنا لأن الصفحة عامة — بتوصلك في محادثة Instinct.</p>';
     const b = $('#shRefresh', host);
     if (b) b.addEventListener('click', () => App.loadSharedState());
-    $$('[data-sh-open]', host).forEach((btn) => btn.addEventListener('click', () => {
-      App.openSharedDelivery(Number(btn.getAttribute('data-sh-open')));
-    }));
   };
 
-  App.openSharedDelivery = function (i) {
-    const e = ((App.shared && App.shared.employees) || [])[i];
-    const d = e && e.lastDelivery;
-    if (!d) { App.toast('مفيش تسليم في السجل ده'); return; }
-    const img = d.imageUrl ? '<img class="sh-full" src="' + esc(App.sharedAsset(d.imageUrl)) + '" alt="' + esc(d.imageAlt || 'صورة التسليم') + '">' : '';
-    const html = '<div class="modal-head"><h3>' + esc(d.title || 'تسليم') + ' — ' + esc(e.name) + '</h3>' +
-      '<button class="close-x" data-close aria-label="إغلاق">×</button></div>' +
-      '<div class="modal-body">' +
-      '<p class="sub">' + esc(App.fmtSharedWhen(d.at)) + (d.model ? ' · ' + esc(d.model) : '') + '</p>' +
-      (d.research ? '<div class="sh-block"><h4>البحث</h4><p>' + esc(d.research).replace(/\n/g, '<br>') + '</p></div>' : '') +
-      (d.caption ? '<div class="sh-block"><h4>الكابشن</h4><pre class="sh-caption" id="shCaption">' + esc(d.caption) + '</pre>' +
-        '<button class="btn btn-sm" id="shCopy">انسخ الكابشن</button></div>' : '') +
-      (img ? '<div class="sh-block"><h4>التصميم</h4>' + img + '</div>' : '') +
-      (e.handedTo ? '<div class="sh-block"><h4>الخطوة الجاية</h4><p>سلّم لـ <b>' + esc(e.handedTo.name || '') + '</b>' + (e.handedTo.why ? ' — ' + esc(e.handedTo.why) : '') + '</p></div>' : '') +
-      '</div><div class="modal-foot"><span class="spacer"></span><button class="btn btn-ghost" data-close>إغلاق</button></div>';
-    App.openModal(html, (root) => {
-      const cp = $('#shCopy', root);
-      if (cp) cp.addEventListener('click', async () => {
-        const txt = String(d.caption || '');
-        try { await navigator.clipboard.writeText(txt); App.toast('اتنسخ الكابشن'); }
-        catch (err) { const pre = $('#shCaption', root); if (pre) { const r = document.createRange(); r.selectNodeContents(pre); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } App.toast('حدد الكابشن وانسخه'); }
-      });
-    });
-  };
+  App.openSharedDelivery = function () { App.toast('نصوص التسليم مش بتتحط في الصفحة العامة — بتوصلك في محادثة Instinct'); };
 
   App.renderAll = function () {
     if (App.renderCoord) App.renderCoord();
