@@ -1,22 +1,21 @@
 {
   "schema": "as-hq-company-state/2",
-  "updatedAt": "2026-12-11T22:10:00+02:00",
+  "updatedAt": "2026-12-11T22:40:00+02:00",
   "source": "sample",
   "sample": true,
-  "note": "حالة ومراحل بس. ممنوع هنا: كابشنات غير معتمدة، بحث خاص، أسماء أو أرقام عملاء، أو رابط لشغل عميل قبل النشر. بيانات مثال.",
   "employees": [
     {
       "name": "سلمى",
       "role": "مسؤول التسويق والمحتوى",
-      "status": "working",
+      "status": "waiting",
       "currentTask": {
-        "stageKey": "caption",
-        "startedAt": "2026-12-11T22:05:00+02:00"
+        "stageKey": "review",
+        "startedAt": "2026-12-11T22:35:00+02:00"
       },
       "handedTo": {
         "name": "كريم",
         "stageKey": "review",
-        "at": "2026-12-11T22:09:00+02:00"
+        "at": "2026-12-11T22:38:00+02:00"
       }
     },
     {
@@ -25,13 +24,13 @@
       "status": "waiting",
       "currentTask": {
         "stageKey": "review",
-        "startedAt": "2026-12-11T22:09:00+02:00"
+        "startedAt": "2026-12-11T22:38:00+02:00"
       },
       "handedTo": null
     },
     {
-      "name": "مريم",
-      "role": "مديرة التصميم البصري",
+      "name": "ندى",
+      "role": "مدير العمليات",
       "status": "idle",
       "currentTask": null,
       "handedTo": null
@@ -41,7 +40,7 @@
     {
       "from": "سلمى",
       "to": "كريم",
-      "at": "2026-12-11T22:09:00+02:00",
+      "at": "2026-12-11T22:38:00+02:00",
       "stageKey": "review"
     }
   ]
