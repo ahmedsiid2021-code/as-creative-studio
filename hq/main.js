@@ -169,6 +169,7 @@
     wire();
     App.renderAll();
     initOffice();
+    if (App.loadSharedState) App.loadSharedState();
 
     const params = new URLSearchParams(location.search);
     if (params.get('stab')) App.settingsTab = params.get('stab');
