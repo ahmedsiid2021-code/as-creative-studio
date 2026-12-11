@@ -750,6 +750,69 @@
     return ran ? 'ran' : 'pending';
   };
 
+
+  /* ---------- shared company state: written by the external scheduled runs ---------- */
+  App.SHARED_URL = 'company-state.json';
+  App.SHARED_CACHE = 'as_studio_hq_shared_v1';
+  App.shared = { status: 'idle', updatedAt: '', source: '', note: '', employees: [], chain: [], url: '', error: '' };
+
+  App.sharedByPerson = function (p) {
+    if (!p) return null;
+    const list = (App.shared && App.shared.employees) || [];
+    const exact = list.filter((e) => String(e.name || '').trim() === String(p.name || '').trim())[0];
+    if (exact) return exact;
+    return list.filter((e) => e.role && p.role && String(e.role).indexOf(String(p.role)) > -1)[0] || null;
+  };
+
+  App.sharedAsset = function (u) {
+    const raw = String(u || '').trim();
+    if (!raw) return '';
+    if (/^(https?:|data:|\/)/i.test(raw)) return raw;
+    const base = String((App.shared && App.shared.url) || App.SHARED_URL || '');
+    const dir = base.replace(/[^/]*$/, '');
+    return dir + raw;
+  };
+
+  App.applySharedState = function (data, url) {
+    if (!data || !Array.isArray(data.employees)) return false;
+    App.shared.updatedAt = String(data.updatedAt || '');
+    App.shared.source = String(data.source || '');
+    App.shared.note = String(data.note || '');
+    App.shared.employees = data.employees.filter((e) => e && e.name);
+    App.shared.chain = Array.isArray(data.chain) ? data.chain : [];
+    App.shared.url = String(url || '');
+    try { localStorage.setItem(App.SHARED_CACHE, JSON.stringify({ data: data, url: url, at: new Date().toISOString() })); } catch (e) {}
+    return true;
+  };
+
+  App.loadSharedState = async function () {
+    const forced = new URLSearchParams(location.search).get('state');
+    const url = forced || App.SHARED_URL;
+    App.shared.status = 'loading';
+    if (App.renderShared) App.renderShared();
+    try {
+      const bust = url + (url.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now();
+      const res = await fetch(bust, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!App.applySharedState(data, url)) throw new Error('bad shape');
+      App.shared.status = 'live';
+      App.shared.error = '';
+    } catch (e) {
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(App.SHARED_CACHE) || 'null'); } catch (err) {}
+      if (cached && cached.data && App.applySharedState(cached.data, cached.url || url)) {
+        App.shared.status = 'cached';
+        App.shared.error = String((e && e.message) || e);
+      } else {
+        App.shared.status = 'none';
+        App.shared.error = String((e && e.message) || e);
+      }
+    }
+    if (App.renderShared) App.renderShared();
+    return App.shared;
+  };
+
   App.geminiPrompt = function (person, task) {
     const resp = ((person && person.responsibilities) || []).join('، ');
     return [
@@ -771,7 +834,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-09y';
+  App.BUILD = '2026-12-11a';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
