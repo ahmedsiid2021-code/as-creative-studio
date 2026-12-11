@@ -773,13 +773,71 @@
     return dir + raw;
   };
 
+  // the public feed is status-only: fixed stage labels, no captions, research, client text or artwork URLs
+  App.SHARED_STAGES = {
+    research: 'بحث',
+    caption: 'كتابة الكابشن',
+    design: 'تصميم',
+    review: 'مراجعة',
+    schedule: 'جدولة النشر',
+    publish: 'نشر',
+    other: 'شغل جاري'
+  };
+  App.sharedStage = function (key) {
+    const k = String(key || '').trim();
+    return App.SHARED_STAGES[k] || App.SHARED_STAGES.other;
+  };
+  App.sharedStatusOk = function (v) {
+    const k = String(v || '').trim();
+    return (k === 'working' || k === 'waiting' || k === 'idle') ? k : 'idle';
+  };
+
+  // keep only the fields the public page is allowed to show
+  App.sanitizeShared = function (raw) {
+    const safeName = (v) => String(v == null ? '' : v).slice(0, 40).trim();
+    const list = (raw && Array.isArray(raw.employees)) ? raw.employees : [];
+    const employees = list.filter((e) => e && e.name).slice(0, 40).map((e) => {
+      const cur = e.currentTask || null;
+      const to = e.handedTo || null;
+      return {
+        name: safeName(e.name),
+        role: safeName(e.role),
+        status: App.sharedStatusOk(e.status),
+        stageKey: String((cur && cur.stageKey) || e.stageKey || '').trim(),
+        stage: App.sharedStage((cur && cur.stageKey) || e.stageKey),
+        since: String((cur && (cur.startedAt || cur.since)) || e.since || ''),
+        published: !!(e.published || (e.lastDelivery && e.lastDelivery.published)),
+        link: (e.published && e.link) ? String(e.link) : '',
+        handedTo: to && to.name ? {
+          name: safeName(to.name),
+          stage: App.sharedStage(to.stageKey),
+          at: String(to.at || '')
+        } : null
+      };
+    });
+    const chain = (Array.isArray(raw && raw.chain) ? raw.chain : []).slice(0, 20).map((c) => ({
+      from: safeName(c && c.from),
+      to: safeName(c && c.to),
+      at: String((c && c.at) || ''),
+      stage: App.sharedStage(c && c.stageKey)
+    }));
+    return {
+      updatedAt: String((raw && raw.updatedAt) || ''),
+      source: String((raw && raw.source) || ''),
+      sample: !!(raw && raw.sample),
+      employees: employees,
+      chain: chain
+    };
+  };
+
   App.applySharedState = function (data, url) {
     if (!data || !Array.isArray(data.employees)) return false;
-    App.shared.updatedAt = String(data.updatedAt || '');
-    App.shared.source = String(data.source || '');
-    App.shared.note = String(data.note || '');
-    App.shared.employees = data.employees.filter((e) => e && e.name);
-    App.shared.chain = Array.isArray(data.chain) ? data.chain : [];
+    const safe = App.sanitizeShared(data);
+    App.shared.updatedAt = safe.updatedAt;
+    App.shared.source = safe.source;
+    App.shared.sample = safe.sample;
+    App.shared.employees = safe.employees;
+    App.shared.chain = safe.chain;
     App.shared.url = String(url || '');
     try { localStorage.setItem(App.SHARED_CACHE, JSON.stringify({ data: data, url: url, at: new Date().toISOString() })); } catch (e) {}
     return true;
@@ -834,7 +892,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-11b';
+  App.BUILD = '2026-12-11c';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
