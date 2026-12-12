@@ -1,30 +1,44 @@
 {
   "schema": "as-hq-company-state/2",
-  "updatedAt": "2026-12-11T22:40:00+02:00",
-  "source": "sample",
-  "sample": true,
+  "updatedAt": "2026-12-12T09:45:00+02:00",
+  "source": "scheduled-run",
+  "sample": false,
   "employees": [
     {
       "name": "سلمى",
       "role": "مسؤول التسويق والمحتوى",
       "status": "waiting",
       "currentTask": {
+        "stageKey": "design",
+        "startedAt": "2026-12-12T09:40:00+02:00"
+      },
+      "handedTo": {
+        "name": "يوسف",
+        "stageKey": "design",
+        "at": "2026-12-12T09:40:00+02:00"
+      }
+    },
+    {
+      "name": "يوسف",
+      "role": "مساعد التصميم البصري",
+      "status": "waiting",
+      "currentTask": {
         "stageKey": "review",
-        "startedAt": "2026-12-11T22:35:00+02:00"
+        "startedAt": "2026-12-12T09:42:00+02:00"
       },
       "handedTo": {
         "name": "كريم",
         "stageKey": "review",
-        "at": "2026-12-11T22:38:00+02:00"
+        "at": "2026-12-12T09:42:00+02:00"
       }
     },
     {
       "name": "كريم",
       "role": "أخصائي الإعلانات المدفوعة",
-      "status": "waiting",
+      "status": "working",
       "currentTask": {
         "stageKey": "review",
-        "startedAt": "2026-12-11T22:38:00+02:00"
+        "startedAt": "2026-12-12T09:42:00+02:00"
       },
       "handedTo": null
     },
@@ -34,13 +48,26 @@
       "status": "idle",
       "currentTask": null,
       "handedTo": null
+    },
+    {
+      "name": "عمر",
+      "role": "المبيعات وحسابات العملاء",
+      "status": "idle",
+      "currentTask": null,
+      "handedTo": null
     }
   ],
   "chain": [
     {
       "from": "سلمى",
+      "to": "يوسف",
+      "at": "2026-12-12T09:40:00+02:00",
+      "stageKey": "design"
+    },
+    {
+      "from": "يوسف",
       "to": "كريم",
-      "at": "2026-12-11T22:38:00+02:00",
+      "at": "2026-12-12T09:42:00+02:00",
       "stageKey": "review"
     }
   ]
