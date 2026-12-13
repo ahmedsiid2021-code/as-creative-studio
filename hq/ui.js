@@ -129,7 +129,11 @@
 
   /* WhatsApp hand-off: builds a wa.me link with prefilled Arabic text.
      It only opens WhatsApp with the text ready; nothing is ever sent from here. */
-  App.WA_NUMBER = '16508702892';
+  // رقم واتساب إنستنكت: بيتظبط من الإعدادات ← البيانات. لو فاضي، الزرار بيفتح واتساب وتختار المحادثة بنفسك.
+  App.waNumber = function () {
+    const n = String((App.state && App.state.settings && App.state.settings.waNumber) || '').replace(/[^0-9]/g, '');
+    return n;
+  };
   App.waText = function (t) {
     const owner = App.person(t.ownerId);
     const name = owner ? owner.name : 'بدون مسؤول';
@@ -140,7 +144,8 @@
     return msg;
   };
   App.waLink = function (t) {
-    return 'https://wa.me/' + App.WA_NUMBER + '?text=' + encodeURIComponent(App.waText(t));
+    const n = App.waNumber();
+    return 'https://wa.me/' + (n ? n : '') + '?text=' + encodeURIComponent(App.waText(t));
   };
 
   function taskCard(t) {
@@ -153,7 +158,7 @@
       (t.decision ? '<span class="pill decision">قرار مطلوب</span>' : '') + '</div>' +
       (t.output ? '<div class="out">المخرج: ' + esc(t.output) + '</div>' : '') +
       '<a class="wa-run" href="' + esc(App.waLink(t)) + '" target="_blank" rel="noopener noreferrer"' +
-      ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب برسالة جاهزة — لا يُرسل شيئًا تلقائيًا" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a>' +
+      ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب والمهمة مكتوبة جاهزة — تختار المحادثة وتضغط إرسال بنفسك، مفيش إرسال تلقائي" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a>' +
       '<button class="gem-run" data-gem-task="' + esc(t.id) + '" title="جيمناي ينفّذ المهمة ويوريك مسودة جوه التطبيق">✨ شغّلها بجيمناي</button>' +
       '<div class="gem-panel" data-gem-panel="' + esc(t.id) + '" hidden></div>' +
       '<button class="chain-btn" data-chain-open="' + esc(t.id) + '" title="رتّب 2 إلى 4 أشخاص يسلّموا الشغل لبعض بجيمناي">🔗 سلسلة تسليم</button>' +
