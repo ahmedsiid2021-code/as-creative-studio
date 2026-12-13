@@ -72,8 +72,7 @@
       '<div class="dsec"><h4>المهام الحالية (' + open.length + ')</h4>' +
       (open.length ? open.map((t) => '<div class="mini-row"><button class="task-mini" data-open-task="' + esc(t.id) + '"><b>' + esc(t.title) + '</b>' +
         '<small>' + esc(App.statusLabel(t.status)) + ' · ' + esc(t.due ? App.fmtDate(t.due) : 'بدون تاريخ') + '</small></button>' +
-        '<a class="wa-run sm" href="' + esc(App.waLink(t)) + '" target="_blank" rel="noopener noreferrer"' +
-        ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب برسالة جاهزة — لا يُرسل شيئًا تلقائيًا" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a></div>').join('')
+        '<button class="copy-run sm" data-copy-task="' + esc(t.id) + '" title="بينسخ نص المهمة كامل">انسخ</button></div>').join('')
         : '<p class="sub">لا مهام مفتوحة الآن.</p>') +
       '</div>' +
       (handovers.length ? '<div class="dsec"><h4>تسليمات مرتبطة</h4>' + handovers.map((t) => {
@@ -115,6 +114,7 @@
     });
     $$('[data-open-task]', drawer).forEach((b) => b.addEventListener('click', () => { close(); App.openTaskModal(b.getAttribute('data-open-task')); }));
     $$('[data-sh-idx]', drawer).forEach((b) => b.addEventListener('click', () => { close(); App.openSharedDelivery(Number(b.getAttribute('data-sh-idx'))); }));
+    $$('[data-copy-task]', drawer).forEach((b) => b.addEventListener('click', () => App.copyTask(b.getAttribute('data-copy-task'))));
   };
 
   /* ---------- delivery thread: «ناقش» and «حوّل» on every delivery card ---------- */
@@ -626,12 +626,12 @@
         '</div>' +
         '<div class="notice">آخر حفظ: ' + (App.lastSaved ? App.fmtWhen(App.lastSaved.toISOString()) : 'لم يُحفظ بعد') + ' · المتصفح: ' + esc(navigator.userAgent.slice(0, 60)) + '</div>' +
         '</div>' +
-        '<div class="card"><h3>واتساب «نفّذ»</h3>' +
-        '<p class="sub">زرار «نفّذ» على أي مهمة بيفتح واتساب والمهمة مكتوبة جاهزة — مفيش إرسال تلقائي، إنت اللي بتضغط إرسال. حط رقم واتساب إنستنكت هنا لو عايز المحادثة تتفتح على طول؛ لو سيبتها فاضية، واتساب هيسألك تختار المحادثة.</p>' +
+        '<div class="card"><h3>واتساب — الطريقة القديمة</h3>' +
+        '<p class="sub">الأساسي دلوقتي زرار «انسخ المهمة» على كل كارت: بينسخ نص المهمة كامل (المسؤول، العنوان، المخرج) وتلزقه في محادثة التطبيق. واتساب بقى طريق قديم ومش مضمون بعد ١٤ ديسمبر، فمش بيظهر غير لو فيه رقم محفوظ هنا.</p>' +
         '<div class="field"><label for="waNumber">رقم واتساب إنستنكت (اختياري)</label>' +
         '<input id="waNumber" type="tel" inputmode="tel" placeholder="مثال: 201234567890" value="' + esc((App.state.settings && App.state.settings.waNumber) || '') + '"></div>' +
         '<button class="btn btn-primary" id="waSave">حفظ الرقم</button>' +
-        '<p class="sub" style="margin-top:6px">الرقم بيتحفظ في متصفحك بس، ومش بيتبعت لأي حد غير واتساب نفسه لما تضغط «نفّذ».</p></div>' +
+        '<p class="sub" style="margin-top:6px">الرقم بيتحفظ في متصفحك بس. سيبها فاضية لو مش عايز زرار واتساب يظهر خالص.</p></div>' +
         '<div class="card"><h3>سجل النشاط (آخر ١٢)</h3><div class="plist">' +
         App.state.log.slice(0, 12).map((l) => '<div class="drow"><span>' + esc(l.text) + '</span><span>' + esc(App.fmtWhen(l.at)) + '</span></div>').join('') +
         '</div><p class="sub" style="margin-top:8px">كل هذه التغييرات نفّذتها أنت داخل التطبيق.</p></div>';
@@ -643,7 +643,7 @@
         App.state.settings.waNumber = v;
         App.save();
         App.renderAll();
-        App.toast(v ? 'اتحفظ رقم واتساب: ' + v : 'الرقم اتشال — «نفّذ» هيسألك تختار المحادثة');
+        App.toast(v ? 'اتحفظ رقم واتساب: ' + v + ' — زرار واتساب (قديم) هيظهر على الكروت' : 'الرقم اتشال — زرار واتساب مش هيظهر، والأساسي «انسخ المهمة»');
       });
       $('#importFile').addEventListener('change', (e) => {
         const f = e.target.files[0];
