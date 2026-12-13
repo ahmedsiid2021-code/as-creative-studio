@@ -143,6 +143,46 @@
     msg += ' عايز النتايج.';
     return msg;
   };
+  // الطريق الأساسي بعد ما إنستنكت يسيب واتساب: نص المهمة كامل على الحافظة، يلزقه في محادثة التطبيق
+  App.copyTaskText = function (t) {
+    if (!t) return '';
+    const owner = App.person(t.ownerId);
+    const who = owner ? (owner.name + (owner.role ? ' — ' + owner.role : '')) : 'بدون مسؤول';
+    const lines = ['مهمة لـ ' + who + ': ' + (t.title || '')];
+    if (t.project) lines.push('المشروع: ' + t.project);
+    const dept = App.dept(t.deptId);
+    if (dept && dept.name) lines.push('القسم: ' + dept.name);
+    if (t.output) lines.push('المخرج المطلوب: ' + t.output);
+    if (t.due) lines.push('التسليم: ' + App.fmtDate(t.due));
+    if (t.notes) lines.push('ملاحظات: ' + String(t.notes).slice(0, 600));
+    lines.push('نفّذها ورجّعلي النتيجة.');
+    return lines.join('\n');
+  };
+  App.copyText = async function (txt) {
+    const text = String(txt == null ? '' : txt);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', 'readonly');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  };
+  App.copyTask = async function (taskId) {
+    const t = App.task(taskId);
+    if (!t) return;
+    const ok = await App.copyText(App.copyTaskText(t));
+    App.toast(ok ? 'اتنسخت المهمة — الصقها في محادثة التطبيق' : 'مقدرتش أنسخ تلقائيًا — افتح المهمة وانسخ النص');
+  };
+
   App.waLink = function (t) {
     const n = App.waNumber();
     return 'https://wa.me/' + (n ? n : '') + '?text=' + encodeURIComponent(App.waText(t));
@@ -157,8 +197,9 @@
       '<div class="meta">' + avatar(owner.name, owner.color, 20) + '<span>' + esc(owner.name) + '</span>' + duePill(t) +
       (t.decision ? '<span class="pill decision">قرار مطلوب</span>' : '') + '</div>' +
       (t.output ? '<div class="out">المخرج: ' + esc(t.output) + '</div>' : '') +
-      '<a class="wa-run" href="' + esc(App.waLink(t)) + '" target="_blank" rel="noopener noreferrer"' +
-      ' data-wa-task="' + esc(t.id) + '" title="يفتح واتساب والمهمة مكتوبة جاهزة — تختار المحادثة وتضغط إرسال بنفسك، مفيش إرسال تلقائي" aria-label="نفّذ المهمة عبر واتساب">نفّذ</a>' +
+      '<button class="copy-run" data-copy-task="' + esc(t.id) + '" title="بينسخ نص المهمة كامل — الصقه في محادثة التطبيق">📋 انسخ المهمة</button>' +
+      (App.waNumber() ? '<a class="wa-run wa-old" href="' + esc(App.waLink(t)) + '" target="_blank" rel="noopener noreferrer"' +
+        ' data-wa-task="' + esc(t.id) + '" title="الطريقة القديمة: يفتح واتساب برسالة جاهزة — مفيش إرسال تلقائي" aria-label="نفّذ عبر واتساب (الطريقة القديمة)">واتساب (قديم)</a>' : '') +
       '<button class="gem-run" data-gem-task="' + esc(t.id) + '" title="جيمناي ينفّذ المهمة ويوريك مسودة جوه التطبيق">✨ شغّلها بجيمناي</button>' +
       '<div class="gem-panel" data-gem-panel="' + esc(t.id) + '" hidden></div>' +
       '<button class="chain-btn" data-chain-open="' + esc(t.id) + '" title="رتّب 2 إلى 4 أشخاص يسلّموا الشغل لبعض بجيمناي">🔗 سلسلة تسليم</button>' +
@@ -193,6 +234,9 @@
         const id = e.dataTransfer.getData('text/plain');
         if (id) { App.moveTask(id, col.getAttribute('data-status')); App.renderAll(); }
       });
+    });
+    $$('#board [data-copy-task]').forEach((b) => {
+      b.addEventListener('click', (e) => { e.stopPropagation(); App.copyTask(b.getAttribute('data-copy-task')); });
     });
     $$('#board [data-gem-task]').forEach((b) => {
       b.addEventListener('click', (e) => { e.stopPropagation(); App.runGeminiForTask(b.getAttribute('data-gem-task')); });
