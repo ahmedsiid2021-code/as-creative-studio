@@ -621,7 +621,7 @@ body{
   background:var(--danger);color:#180406;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;
 }
 .sb-toggle{position:relative}
-input[type=text],input[type=date],input[type=email],input[type=color],textarea,select{
+input[type=text],input[type=tel],input[type=number],input[type=url],input[type=search],input[type=password],input[type=date],input[type=email],input[type=color],textarea,select{
   background:#0c1322;border:1px solid var(--line-2);color:var(--ink);
 }
 input::placeholder,textarea::placeholder{color:#5f6d88}
