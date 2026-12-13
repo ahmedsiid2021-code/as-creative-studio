@@ -180,7 +180,7 @@
       updatedAt: new Date().toISOString(),
       owner: { name: 'أحمد سعيد', studio: 'A.S. Creative Studio', role: 'المؤسس والمالك' },
       company: App.newCompany(),
-      settings: { sampleBannerDismissed: false, labels3d: true, defaultView: 'office' },
+      settings: { sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true, waNumber: '' },
       departments: depts,
       people: people,
       tasks: tasks,
@@ -263,7 +263,7 @@
         App.state.meta.staffSeeded = true;
         App.save();
       }
-      App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true }, App.state.settings || {});
+      App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true, waNumber: '' }, App.state.settings || {});
       App.fresh = false;
     } else {
       App.state = App.seed();
@@ -892,7 +892,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-11c';
+  App.BUILD = '2026-12-13a';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
