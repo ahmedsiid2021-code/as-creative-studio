@@ -626,11 +626,25 @@
         '</div>' +
         '<div class="notice">آخر حفظ: ' + (App.lastSaved ? App.fmtWhen(App.lastSaved.toISOString()) : 'لم يُحفظ بعد') + ' · المتصفح: ' + esc(navigator.userAgent.slice(0, 60)) + '</div>' +
         '</div>' +
+        '<div class="card"><h3>واتساب «نفّذ»</h3>' +
+        '<p class="sub">زرار «نفّذ» على أي مهمة بيفتح واتساب والمهمة مكتوبة جاهزة — مفيش إرسال تلقائي، إنت اللي بتضغط إرسال. حط رقم واتساب إنستنكت هنا لو عايز المحادثة تتفتح على طول؛ لو سيبتها فاضية، واتساب هيسألك تختار المحادثة.</p>' +
+        '<div class="field"><label for="waNumber">رقم واتساب إنستنكت (اختياري)</label>' +
+        '<input id="waNumber" type="tel" inputmode="tel" placeholder="مثال: 201234567890" value="' + esc((App.state.settings && App.state.settings.waNumber) || '') + '"></div>' +
+        '<button class="btn btn-primary" id="waSave">حفظ الرقم</button>' +
+        '<p class="sub" style="margin-top:6px">الرقم بيتحفظ في متصفحك بس، ومش بيتبعت لأي حد غير واتساب نفسه لما تضغط «نفّذ».</p></div>' +
         '<div class="card"><h3>سجل النشاط (آخر ١٢)</h3><div class="plist">' +
         App.state.log.slice(0, 12).map((l) => '<div class="drow"><span>' + esc(l.text) + '</span><span>' + esc(App.fmtWhen(l.at)) + '</span></div>').join('') +
         '</div><p class="sub" style="margin-top:8px">كل هذه التغييرات نفّذتها أنت داخل التطبيق.</p></div>';
 
       $('#btnExport').addEventListener('click', () => { App.exportFile(); App.toast('تم تنزيل ملف JSON'); });
+      const waSave = $('#waSave');
+      if (waSave) waSave.addEventListener('click', () => {
+        const v = ($('#waNumber').value || '').replace(/[^0-9]/g, '');
+        App.state.settings.waNumber = v;
+        App.save();
+        App.renderAll();
+        App.toast(v ? 'اتحفظ رقم واتساب: ' + v : 'الرقم اتشال — «نفّذ» هيسألك تختار المحادثة');
+      });
       $('#importFile').addEventListener('change', (e) => {
         const f = e.target.files[0];
         if (!f) return;
