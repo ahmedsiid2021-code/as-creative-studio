@@ -180,7 +180,7 @@
       updatedAt: new Date().toISOString(),
       owner: { name: 'أحمد سعيد', studio: 'A.S. Creative Studio', role: 'المؤسس والمالك' },
       company: App.newCompany(),
-      settings: { sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true, waNumber: '' },
+      settings: { sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true, waNumber: '16508702892' },
       departments: depts,
       people: people,
       tasks: tasks,
@@ -263,7 +263,13 @@
         App.state.meta.staffSeeded = true;
         App.save();
       }
-      App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true, waNumber: '' }, App.state.settings || {});
+      App.state.settings = Object.assign({ sampleBannerDismissed: false, labels3d: true, defaultView: 'office', autoHandoff: true, waNumber: '16508702892' }, App.state.settings || {});
+      App.state.meta = App.state.meta || {};
+      // one-time: fill the Instinct WhatsApp default for data saved before the field existed (never overrides a number he set)
+      if (!App.state.meta.waDefaulted) {
+        if (!String(App.state.settings.waNumber || '').replace(/[^0-9]/g, '')) App.state.settings.waNumber = '16508702892';
+        App.state.meta.waDefaulted = true;
+      }
       App.fresh = false;
     } else {
       App.state = App.seed();
@@ -892,7 +898,7 @@
     ].filter(Boolean).join('\n');
   };
 
-  App.BUILD = '2026-12-13a';
+  App.BUILD = '2026-12-13b';
   App.geminiErrorText = function (status, body, where) {
     const raw = typeof body === 'string' ? body : JSON.stringify(body || {});
     const low = raw.toLowerCase();
