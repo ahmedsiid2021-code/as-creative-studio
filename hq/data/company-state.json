@@ -1,6 +1,6 @@
 {
   "schema": "as-hq-company-state/2",
-  "updatedAt": "2026-12-13T10:25:00+02:00",
+  "updatedAt": "2026-12-14T09:45:00+02:00",
   "source": "scheduled-run",
   "sample": false,
   "employees": [
@@ -10,12 +10,12 @@
       "status": "waiting",
       "currentTask": {
         "stageKey": "design",
-        "startedAt": "2026-12-13T10:18:00+02:00"
+        "startedAt": "2026-12-14T09:42:00+02:00"
       },
       "handedTo": {
         "name": "يوسف",
         "stageKey": "design",
-        "at": "2026-12-13T10:18:00+02:00"
+        "at": "2026-12-14T09:42:00+02:00"
       }
     },
     {
@@ -24,36 +24,29 @@
       "status": "waiting",
       "currentTask": {
         "stageKey": "review",
-        "startedAt": "2026-12-13T10:19:00+02:00"
+        "startedAt": "2026-12-14T09:43:00+02:00"
       },
       "handedTo": {
         "name": "كريم",
         "stageKey": "review",
-        "at": "2026-12-13T10:19:00+02:00"
+        "at": "2026-12-14T09:43:00+02:00"
       }
     },
     {
       "name": "كريم",
       "role": "أخصائي الإعلانات المدفوعة",
-      "status": "waiting",
+      "status": "working",
       "currentTask": {
-        "stageKey": "schedule",
-        "startedAt": "2026-12-13T10:20:00+02:00"
+        "stageKey": "review",
+        "startedAt": "2026-12-14T09:43:00+02:00"
       },
-      "handedTo": {
-        "name": "ندى",
-        "stageKey": "schedule",
-        "at": "2026-12-13T10:20:00+02:00"
-      }
+      "handedTo": null
     },
     {
       "name": "ندى",
       "role": "مدير العمليات",
-      "status": "working",
-      "currentTask": {
-        "stageKey": "schedule",
-        "startedAt": "2026-12-13T10:22:00+02:00"
-      },
+      "status": "idle",
+      "currentTask": null,
       "handedTo": null
     },
     {
@@ -68,20 +61,14 @@
     {
       "from": "سلمى",
       "to": "يوسف",
-      "at": "2026-12-13T10:18:00+02:00",
+      "at": "2026-12-14T09:42:00+02:00",
       "stageKey": "design"
     },
     {
       "from": "يوسف",
       "to": "كريم",
-      "at": "2026-12-13T10:19:00+02:00",
+      "at": "2026-12-14T09:43:00+02:00",
       "stageKey": "review"
-    },
-    {
-      "from": "كريم",
-      "to": "ندى",
-      "at": "2026-12-13T10:20:00+02:00",
-      "stageKey": "schedule"
     }
   ]
 }
