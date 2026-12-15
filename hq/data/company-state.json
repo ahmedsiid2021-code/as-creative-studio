@@ -1,6 +1,6 @@
 {
   "schema": "as-hq-company-state/2",
-  "updatedAt": "2026-12-14T09:45:00+02:00",
+  "updatedAt": "2026-12-15T09:44:00+02:00",
   "source": "scheduled-run",
   "sample": false,
   "employees": [
@@ -10,12 +10,12 @@
       "status": "waiting",
       "currentTask": {
         "stageKey": "design",
-        "startedAt": "2026-12-14T09:42:00+02:00"
+        "startedAt": "2026-12-15T09:41:00+02:00"
       },
       "handedTo": {
         "name": "يوسف",
         "stageKey": "design",
-        "at": "2026-12-14T09:42:00+02:00"
+        "at": "2026-12-15T09:41:00+02:00"
       }
     },
     {
@@ -24,12 +24,12 @@
       "status": "waiting",
       "currentTask": {
         "stageKey": "review",
-        "startedAt": "2026-12-14T09:43:00+02:00"
+        "startedAt": "2026-12-15T09:42:00+02:00"
       },
       "handedTo": {
         "name": "كريم",
         "stageKey": "review",
-        "at": "2026-12-14T09:43:00+02:00"
+        "at": "2026-12-15T09:42:00+02:00"
       }
     },
     {
@@ -38,7 +38,7 @@
       "status": "working",
       "currentTask": {
         "stageKey": "review",
-        "startedAt": "2026-12-14T09:43:00+02:00"
+        "startedAt": "2026-12-15T09:42:00+02:00"
       },
       "handedTo": null
     },
@@ -61,13 +61,13 @@
     {
       "from": "سلمى",
       "to": "يوسف",
-      "at": "2026-12-14T09:42:00+02:00",
+      "at": "2026-12-15T09:41:00+02:00",
       "stageKey": "design"
     },
     {
       "from": "يوسف",
       "to": "كريم",
-      "at": "2026-12-14T09:43:00+02:00",
+      "at": "2026-12-15T09:42:00+02:00",
       "stageKey": "review"
     }
   ]
