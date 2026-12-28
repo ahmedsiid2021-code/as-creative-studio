@@ -338,7 +338,7 @@
     .project-img-wrapper {
       position: relative;
       width: 100%;
-      padding-top: 66.66%; /* 3:2 Aspect Ratio */
+      padding-top: 125%; /* 4:5 portrait frame: full posters fit without cropping */
       overflow: hidden;
       background-color: #EAE6DF;
     }
@@ -349,12 +349,12 @@
       left: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       transition: transform 0.5s ease;
     }
 
     .project-card:hover .project-img-wrapper img {
-      transform: scale(1.05);
+      transform: none; /* no zoom: the whole poster stays visible */
     }
 
     .project-info {
