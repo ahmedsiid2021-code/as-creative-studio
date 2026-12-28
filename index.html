@@ -338,15 +338,13 @@
     .project-img-wrapper {
       position: relative;
       width: 100%;
-      padding-top: 125%; /* 4:5 portrait frame: full posters fit without cropping */
+      aspect-ratio: 4 / 5; /* placeholder until the poster loads, then JS sets the poster's own ratio */
       overflow: hidden;
       background-color: #EAE6DF;
     }
 
     .project-img-wrapper img {
-      position: absolute;
-      top: 0;
-      left: 0;
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -861,6 +859,17 @@
             <p class="project-desc">${escapeHtml(project.desc)}</p>
           </div>
         `;
+
+        // خلي إطار الصورة ياخد نسبة البوستر نفسه، عشان الصورة تبان كاملة على أي عرض شاشة
+        const wrapper = card.querySelector(".project-img-wrapper");
+        const posterImg = card.querySelector("img");
+        const applyPosterRatio = () => {
+          if (posterImg.naturalWidth && posterImg.naturalHeight) {
+            wrapper.style.aspectRatio = posterImg.naturalWidth + " / " + posterImg.naturalHeight;
+          }
+        };
+        posterImg.addEventListener("load", applyPosterRatio);
+        if (posterImg.complete) applyPosterRatio();
 
         grid.appendChild(card);
       });
